@@ -1,0 +1,59 @@
+/*
+ * 姓名：【蔡美琪】 | 学号：【24001010120】 |
+ * 时间：2026-12-03 | 大模型：Trae AI
+ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.cai-container {
+    background: #fff;
+    padding: 60px 80px;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    text-align: center;
+}
+
+.cai-title {
+    font-size: 32px;
+    color: #333;
+    margin-bottom: 12px;
+}
+
+.cai-subtitle {
+    font-size: 16px;
+    color: #888;
+    margin-bottom: 32px;
+}
+
+.cai-links {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.cai-link {
+    display: inline-block;
+    padding: 12px 28px;
+    background: #667eea;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: background 0.3s;
+}
+
+.cai-link:hover {
+    background: #5568d3;
+}
