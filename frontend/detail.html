@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>植物详情 - 山野植物手册</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-detail-hero { padding: 0; text-align:center; color:#fff; background: linear-gradient(135deg,#2d5a3d,#5b8c5a); position:relative; overflow:hidden; }
+        .cai-detail-hero .cai-hero-img { width:100%; height:200px; overflow:hidden; }
+        .cai-detail-hero .cai-hero-img img { width:100%; height:100%; object-fit:cover; display:block; }
+        .cai-detail-hero .cai-hero-emoji { font-size:80px; margin-bottom:8px; padding:40px 0 20px; }
+        .cai-detail-hero .cai-hero-name { font-size:22px; font-weight:700; }
+        .cai-detail-hero .cai-hero-fam { font-size:13px; opacity:0.85; margin-top:4px; }
+        .cai-detail-hero .cai-hero-info { padding: 16px; }
+        .cai-detail-card { background:#fff; border-radius:12px; margin:12px; padding:14px 16px; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+        .cai-detail-card h3 { font-size:15px; margin-bottom:10px; color:#1a2622; display:flex; align-items:center; }
+        .cai-detail-card h3::before { content:'🌿'; margin-right:6px; }
+        .cai-info-row { display:flex; padding:8px 0; border-bottom:1px solid #f0ebe1; }
+        .cai-info-row:last-child { border-bottom:none; }
+        .cai-info-row .cai-info-label { width:80px; font-size:13px; color:#888; flex-shrink:0; }
+        .cai-info-row .cai-info-val { flex:1; font-size:13px; color:#1a2622; }
+        .cai-tags-row { line-height:2; }
+        .cai-desc-text { font-size:13px; line-height:1.9; color:#1a2622; }
+        .cai-collect-btn { position:fixed; bottom:70px; left:50%; transform:translateX(-50%); width:calc(100% - 48px); max-width:432px; z-index:99; }
+        .cai-collect-btn.cai-collected { background:linear-gradient(135deg,#d9534f,#e8703a); }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div id="cai-topbar-slot"></div>
+        <div id="cai-detail-content"><div class="cai-loading" style="padding:80px;"><div class="cai-spinner"></div><span>加载中...</span></div></div>
+        <button class="cai-btn cai-btn-block cai-collect-btn" id="cai-collect-btn" style="display:none;">❤ 收藏</button>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 植物详情页
+     */
+    (function () {
+        var plantId = CAI.getQuery('id');
+        if (!plantId) {
+            CAI.toast('参数错误');
+            setTimeout(function () { location.href = '/list.html'; }, 1000);
+            return;
+        }
+        document.getElementById('cai-topbar-slot').innerHTML = CAI.topbar('植物详情', '/list.html');
+        var isCollected = false;
+
+        function renderDetail(data) {
+            var p = data.plant || data;
+            var html = '';
+            html += '<div class="cai-detail-hero">';
+            if (p.image_url) {
+                html += '<div class="cai-hero-img"><img src="' + p.image_url + '" alt="' + CAI.escapeHtml(p.name) + '" onerror="this.style.display=\'none\';this.parentNode.innerHTML=\'<div class=\\\\\'cai-hero-emoji\\\\\'>' + CAI.emojiByLifeForm(p.life_form) + '</div>\'"></div>';
+            } else {
+                html += '<div class="cai-hero-emoji">' + CAI.emojiByLifeForm(p.life_form) + '</div>';
+            }
+            html += '<div class="cai-hero-info">';
+            html += '<div class="cai-hero-name">' + CAI.escapeHtml(p.name) + '</div>';
+            html += '<div class="cai-hero-fam">' + CAI.escapeHtml(p.family_name || p.family || '') + '</div>';
+            html += '</div></div>';
+            html += '<div class="cai-detail-card"><h3>基本信息</h3>';
+            html += '<div class="cai-info-row"><div class="cai-info-label">栖息地</div><div class="cai-info-val">' + CAI.escapeHtml(p.habitat || '—') + '</div></div>';
+            html += '<div class="cai-info-row"><div class="cai-info-label">生活型</div><div class="cai-info-val">' + CAI.escapeHtml(p.life_form || '—') + '</div></div>';
+            html += '</div>';
+            html += '<div class="cai-detail-card"><h3>形态特征</h3>';
+            html += '<div class="cai-tags-row">';
+            if (p.leaf_shape) html += '<span class="cai-tag">🍃 ' + CAI.escapeHtml(p.leaf_shape) + '</span>';
+            if (p.leaf_arrangement) html += '<span class="cai-tag">📐 ' + CAI.escapeHtml(p.leaf_arrangement) + '</span>';
+            if (p.flower_color) html += '<span class="cai-tag">🌸 ' + CAI.escapeHtml(p.flower_color) + '</span>';
+            if (p.inflorescence) html += '<span class="cai-tag">🌼 ' + CAI.escapeHtml(p.inflorescence) + '</span>';
+            if (p.life_form) html += '<span class="cai-tag">🌱 ' + CAI.escapeHtml(p.life_form) + '</span>';
+            html += '</div></div>';
+            if (p.description) {
+                html += '<div class="cai-detail-card"><h3>植物描述</h3>';
+                html += '<div class="cai-desc-text">' + CAI.escapeHtml(p.description).replace(/\n/g, '<br>') + '</div></div>';
+            }
+            document.getElementById('cai-detail-content').innerHTML = html;
+            loadCollections();
+        }
+
+        function loadCollections() {
+            if (!CAI.isLoggedIn()) return;
+            CAI.api.collections.list().then(function (res) {
+                if (res && res.code === 0) {
+                    var list = res.data || [];
+                    var ids = list.map(function (c) { return c.plant_id || c.id; });
+                    isCollected = ids.indexOf(parseInt(plantId, 10)) !== -1 || ids.indexOf(String(plantId)) !== -1;
+                    updateCollectBtn();
+                }
+            });
+        }
+
+        function updateCollectBtn() {
+            var btn = document.getElementById('cai-collect-btn');
+            btn.style.display = 'block';
+            if (isCollected) {
+                btn.textContent = '❤ 已收藏';
+                btn.classList.add('cai-collected');
+            } else {
+                btn.textContent = '♡ 收藏';
+                btn.classList.remove('cai-collected');
+            }
+        }
+
+        document.getElementById('cai-collect-btn').addEventListener('click', function () {
+            if (!CAI.isLoggedIn()) {
+                location.href = '/login.html?redirect=' + encodeURIComponent(location.pathname + location.search);
+                return;
+            }
+            if (isCollected) {
+                CAI.api.collections.remove(plantId).then(function (res) {
+                    if (res && res.code === 0) {
+                        isCollected = false;
+                        updateCollectBtn();
+                        CAI.toast('已取消收藏');
+                    } else {
+                        CAI.toast((res && res.message) || '操作失败');
+                    }
+                }).catch(function () { CAI.toast('网络错误'); });
+            } else {
+                CAI.api.collections.add(plantId).then(function (res) {
+                    if (res && res.code === 0) {
+                        isCollected = true;
+                        updateCollectBtn();
+                        CAI.toast('收藏成功');
+                    } else {
+                        CAI.toast((res && res.message) || '操作失败');
+                    }
+                }).catch(function () { CAI.toast('网络错误'); });
+            }
+        });
+
+        CAI.api.plants.get(plantId).then(function (res) {
+            if (!res || res.code !== 0) {
+                document.getElementById('cai-detail-content').innerHTML =
+                    '<div class="cai-empty" style="padding:80px 20px;"><div class="cai-empty-icon">😢</div><div>植物不存在或加载失败</div></div>';
+                document.getElementById('cai-collect-btn').style.display = 'none';
+                return;
+            }
+            renderDetail(res.data);
+        }).catch(function () {
+            document.getElementById('cai-detail-content').innerHTML =
+                '<div class="cai-empty" style="padding:80px 20px;"><div class="cai-empty-icon">⚠️</div><div>网络错误</div></div>';
+        });
+    })();
+    </script>
+</body>
+</html>

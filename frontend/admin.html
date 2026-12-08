@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>管理后台 - 山野植物手册</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-admin-header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:linear-gradient(135deg,#1a2622,#2d5a3d); color:#fff; }
+        .cai-admin-header h1 { font-size:16px; font-weight:600; }
+        .cai-admin-header a, .cai-admin-header button { color:#fff; text-decoration:none; font-size:13px; background:none; border:none; cursor:pointer; padding:4px 10px; }
+        .cai-admin-header a:hover, .cai-admin-header button:hover { text-decoration:underline; }
+        .cai-admin-main { padding:12px; }
+        .cai-stat-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:16px; }
+        .cai-stat-card { background:#fff; border-radius:12px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+        .cai-stat-emoji { font-size:28px; }
+        .cai-stat-num { font-size:28px; font-weight:700; color:#2d5a3d; margin-top:6px; }
+        .cai-stat-label { font-size:12px; color:#888; margin-top:2px; }
+        .cai-quick-section h2 { font-size:14px; color:#1a2622; padding:8px 4px; }
+        .cai-quick-grid { display:grid; grid-template-columns:1fr; gap:8px; }
+        .cai-quick-item { display:flex; align-items:center; padding:14px; background:#fff; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.04); text-decoration:none; color:#1a2622; }
+        .cai-quick-item .cai-q-icon { font-size:22px; margin-right:12px; }
+        .cai-quick-item .cai-q-text { flex:1; font-size:14px; }
+        .cai-quick-item .cai-q-arrow { color:#ccc; font-size:16px; }
+        .cai-admin-user-info { text-align:center; padding:16px; font-size:12px; color:#888; }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div class="cai-admin-header">
+            <a href="/" class="cai-admin-back">‹ 返回</a>
+            <h1>⚙️ 管理后台</h1>
+            <button id="cai-logout-btn">退出</button>
+        </div>
+        <div class="cai-admin-user-info" id="cai-user-info">加载中...</div>
+        <div class="cai-admin-main">
+            <div class="cai-stat-grid" id="cai-stat-grid">
+                <div class="cai-loading" style="grid-column:1/-1; padding:40px;"><div class="cai-spinner"></div><span>加载中...</span></div>
+            </div>
+            <div class="cai-quick-section">
+                <h2>快捷入口</h2>
+                <div class="cai-quick-grid">
+                    <a href="/admin-plant.html" class="cai-quick-item"><span class="cai-q-icon">🌿</span><span class="cai-q-text">植物管理</span><span class="cai-q-arrow">›</span></a>
+                    <a href="/admin-category.html" class="cai-quick-item"><span class="cai-q-icon">📁</span><span class="cai-q-text">分类管理</span><span class="cai-q-arrow">›</span></a>
+                    <a href="/admin-user.html" class="cai-quick-item"><span class="cai-q-icon">👥</span><span class="cai-q-text">用户管理</span><span class="cai-q-arrow">›</span></a>
+                    <a href="/" class="cai-quick-item"><span class="cai-q-icon">🏠</span><span class="cai-q-text">前台首页</span><span class="cai-q-arrow">›</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 管理后台仪表盘
+     */
+    (function () {
+        if (!CAI.requireLogin()) return;
+        var user = CAI.getUser();
+        if (!user || user.role !== 'admin') {
+            CAI.toast('无权限访问');
+            setTimeout(function () { location.href = '/login.html'; }, 800);
+            return;
+        }
+        document.getElementById('cai-user-info').textContent = '欢迎，管理员 ' + (user.username || '');
+
+        document.getElementById('cai-logout-btn').addEventListener('click', function () {
+            CAI.logout();
+            CAI.toast('已退出');
+            setTimeout(function () { location.href = '/login.html'; }, 600);
+        });
+
+        CAI.api.admin.stats().then(function (res) {
+            if (!res || res.code !== 0) {
+                document.getElementById('cai-stat-grid').innerHTML = '<div class="cai-empty" style="grid-column:1/-1;"><div class="cai-empty-icon">⚠️</div><div>加载统计失败</div></div>';
+                return;
+            }
+            var d = res.data || {};
+            var stats = [
+                { icon: '🌿', num: d.plants_count || d.plants || 0, label: '植物总数' },
+                { icon: '📁', num: d.categories_count || d.categories || 0, label: '分类总数' },
+                { icon: '👥', num: d.users_count || d.users || 0, label: '用户总数' },
+                { icon: '❤️', num: d.collections_count || d.collections || 0, label: '收藏总数' }
+            ];
+            var html = '';
+            stats.forEach(function (s) {
+                html += '<div class="cai-stat-card">';
+                html += '<div class="cai-stat-emoji">' + s.icon + '</div>';
+                html += '<div class="cai-stat-num">' + s.num + '</div>';
+                html += '<div class="cai-stat-label">' + s.label + '</div>';
+                html += '</div>';
+            });
+            document.getElementById('cai-stat-grid').innerHTML = html;
+        }).catch(function () {
+            document.getElementById('cai-stat-grid').innerHTML = '<div class="cai-empty" style="grid-column:1/-1;"><div class="cai-empty-icon">⚠️</div><div>网络错误</div></div>';
+        });
+    })();
+    </script>
+</body>
+</html>

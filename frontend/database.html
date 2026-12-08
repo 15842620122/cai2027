@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蔡美琪 - MySQL 数据库连接测试</title>
+    <link rel="stylesheet" href="css/db.css">
+</head>
+<body>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <div class="cai-bg-decor"></div>
+
+    <div class="cai-page">
+        <a href="/index.html" class="cai-back-link">← 返回首页</a>
+
+        <div class="cai-card">
+            <h1 class="cai-page-title">🗄️ MySQL 数据库连接测试</h1>
+            <p class="cai-page-sub">输入数据库凭据，点击连接按钮测试是否可用</p>
+
+            <form id="cai-db-form" class="cai-form">
+                <div class="cai-form-row">
+                    <label class="cai-label">主机地址</label>
+                    <input type="text" name="host" value="127.0.0.1" class="cai-input" placeholder="127.0.0.1 或 localhost">
+                </div>
+
+                <div class="cai-form-row">
+                    <label class="cai-label">用户名</label>
+                    <input type="text" name="username" value="root" class="cai-input" placeholder="默认 root">
+                </div>
+
+                <div class="cai-form-row">
+                    <label class="cai-label">密码</label>
+                    <input type="password" name="password" value="root" class="cai-input" placeholder="默认 root">
+                </div>
+
+                <div class="cai-form-row">
+                    <label class="cai-label">数据库名（可选）</label>
+                    <input type="text" name="database" class="cai-input" placeholder="可留空，测试服务器连通性">
+                </div>
+
+                <button type="submit" id="cai-test-btn" class="cai-btn">
+                    <span id="cai-btn-text">🔗 连接数据库</span>
+                </button>
+            </form>
+
+            <div id="cai-result" class="cai-result cai-hidden"></div>
+        </div>
+    </div>
+
+    <script src="js/db.js"></script>
+</body>
+</html>

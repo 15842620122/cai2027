@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>分类管理 - 后台</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-admin-header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:linear-gradient(135deg,#1a2622,#2d5a3d); color:#fff; }
+        .cai-admin-header h1 { font-size:16px; font-weight:600; }
+        .cai-admin-header a, .cai-admin-header button { color:#fff; text-decoration:none; font-size:13px; background:none; border:none; cursor:pointer; padding:4px 10px; }
+        .cai-toolbar { padding:12px; }
+        .cai-toolbar button { width:100%; }
+        .cai-cat-row { display:flex; align-items:center; padding:12px 14px; background:#fff; border-radius:10px; margin:0 12px 8px; box-shadow:0 2px 6px rgba(0,0,0,0.04); }
+        .cai-cat-row .cai-cat-info { flex:1; }
+        .cai-cat-row .cai-cat-name { font-size:14px; font-weight:600; }
+        .cai-cat-row .cai-cat-meta { font-size:11px; color:#888; margin-top:2px; }
+        .cai-cat-row .cai-cat-ops { display:flex; gap:6px; }
+        .cai-cat-row .cai-cat-ops button { padding:4px 10px; font-size:12px; border:none; border-radius:6px; cursor:pointer; }
+        .cai-btn-edit { background:#eef4ee; color:#2d5a3d; }
+        .cai-btn-del { background:#fdecea; color:#d9534f; }
+        .cai-modal-mask { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; align-items:flex-end; justify-content:center; }
+        .cai-modal { background:#fff; width:100%; max-width:480px; max-height:90vh; border-radius:16px 16px 0 0; padding:20px; overflow-y:auto; animation:caiSlideUp 0.25s ease; }
+        @keyframes caiSlideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+        .cai-modal h3 { font-size:16px; margin-bottom:12px; text-align:center; color:#2d5a3d; }
+        .cai-modal-close { text-align:center; margin-top:14px; }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div class="cai-admin-header">
+            <a href="/admin.html">‹ 返回</a>
+            <h1>📁 分类管理</h1>
+            <button id="cai-logout-btn">退出</button>
+        </div>
+        <div class="cai-toolbar">
+            <button class="cai-btn cai-btn-block" id="cai-add-btn">+ 新增分类</button>
+        </div>
+        <div id="cai-cat-list"><div class="cai-loading"><div class="cai-spinner"></div><span>加载中...</span></div></div>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 后台分类 CRUD
+     */
+    (function () {
+        if (!CAI.requireLogin()) return;
+        var user = CAI.getUser();
+        if (!user || user.role !== 'admin') { location.href = '/login.html'; return; }
+
+        document.getElementById('cai-logout-btn').addEventListener('click', function () { CAI.logout(); location.href = '/login.html'; });
+
+        var editId = null;
+        var cats = [];
+
+        function loadList() {
+            CAI.api.admin.cats().then(function (res) {
+                if (!res || res.code !== 0) {
+                    document.getElementById('cai-cat-list').innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">⚠️</div><div>加载失败</div></div>';
+                    return;
+                }
+                cats = res.data || [];
+                if (!Array.isArray(cats)) cats = cats.list || [];
+                if (!cats.length) {
+                    document.getElementById('cai-cat-list').innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">📁</div><div>暂无分类</div></div>';
+                    return;
+                }
+                var html = '';
+                cats.forEach(function (c) {
+                    html += '<div class="cai-cat-row">';
+                    html += '<div class="cai-cat-info">';
+                    html += '<div class="cai-cat-name">' + CAI.escapeHtml(c.name) + '</div>';
+                    html += '<div class="cai-cat-meta">ID:' + c.id + ' · 父分类:' + (c.parent_id || '-') + ' · 排序:' + (c.sort_order || 0) + '</div>';
+                    html += '</div><div class="cai-cat-ops">';
+                    html += '<button class="cai-btn-edit" data-id="' + c.id + '">编辑</button>';
+                    html += '<button class="cai-btn-del" data-id="' + c.id + '">删除</button>';
+                    html += '</div></div>';
+                });
+                document.getElementById('cai-cat-list').innerHTML = html;
+            }).catch(function () {
+                document.getElementById('cai-cat-list').innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">⚠️</div><div>网络错误</div></div>';
+            });
+        }
+
+        document.getElementById('cai-add-btn').addEventListener('click', function () { editId = null; showForm(); });
+
+        document.getElementById('cai-cat-list').addEventListener('click', function (e) {
+            var btn = e.target.closest('button');
+            if (!btn) return;
+            var id = btn.dataset.id;
+            if (btn.classList.contains('cai-btn-edit')) {
+                var cat = cats.find(function (c) { return String(c.id) === String(id); });
+                editId = id;
+                showForm(cat || {});
+            } else if (btn.classList.contains('cai-btn-del')) {
+                if (!confirm('确定删除该分类？')) return;
+                CAI.api.admin.deleteCat(id).then(function (res) {
+                    if (res && res.code === 0) { CAI.toast('删除成功'); loadList(); }
+                    else CAI.toast((res && res.message) || '删除失败');
+                }).catch(function () { CAI.toast('网络错误'); });
+            }
+        });
+
+        function showForm(data) {
+            data = data || {};
+            var html = '<div class="cai-modal-mask" id="cai-modal"><div class="cai-modal">';
+            html += '<h3>' + (editId ? '编辑分类' : '新增分类') + '</h3>';
+            html += '<div class="cai-form-item"><label class="cai-label">名称 *</label><input class="cai-input" id="f-name" value="' + CAI.escapeHtml(data.name || '') + '"></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">父分类 ID（0 为顶级）</label><input class="cai-input" id="f-parent" type="number" value="' + (data.parent_id || 0) + '"></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">排序（数字越小越靠前）</label><input class="cai-input" id="f-sort" type="number" value="' + (data.sort_order || 0) + '"></div>';
+            html += '<button class="cai-btn cai-btn-block" id="cai-save-btn">保存</button>';
+            html += '<div class="cai-modal-close"><button class="cai-btn cai-btn-ghost" id="cai-cancel-btn">取消</button></div>';
+            html += '</div></div>';
+            document.body.insertAdjacentHTML('beforeend', html);
+            document.getElementById('cai-cancel-btn').addEventListener('click', function () { document.getElementById('cai-modal').remove(); });
+            document.getElementById('cai-modal').addEventListener('click', function (e) { if (e.target.id === 'cai-modal') e.target.remove(); });
+            document.getElementById('cai-save-btn').addEventListener('click', saveForm);
+        }
+
+        function saveForm() {
+            var name = document.getElementById('f-name').value.trim();
+            if (!name) { CAI.toast('请输入名称'); return; }
+            var payload = {
+                name: name,
+                parent_id: parseInt(document.getElementById('f-parent').value, 10) || 0,
+                sort_order: parseInt(document.getElementById('f-sort').value, 10) || 0
+            };
+            var req = editId ? CAI.api.admin.updateCat(editId, payload) : CAI.api.admin.createCat(payload);
+            req.then(function (res) {
+                if (res && res.code === 0) {
+                    CAI.toast('保存成功');
+                    document.getElementById('cai-modal').remove();
+                    loadList();
+                } else {
+                    CAI.toast((res && res.message) || '保存失败');
+                }
+            }).catch(function () { CAI.toast('网络错误'); });
+        }
+
+        loadList();
+    })();
+    </script>
+</body>
+</html>

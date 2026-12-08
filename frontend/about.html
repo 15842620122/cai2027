@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>关于项目 - 山野植物手册</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        @keyframes caiFadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+        .cai-about { padding:16px; animation:caiFadeIn 0.5s ease; }
+        .cai-about-card { background:#fff; border-radius:12px; padding:20px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,0.06); animation:caiFadeIn 0.5s ease both; }
+        .cai-about-card:nth-child(2) { animation-delay:0.1s; }
+        .cai-about-card:nth-child(3) { animation-delay:0.2s; }
+        .cai-about-card:nth-child(4) { animation-delay:0.3s; }
+        .cai-about-card h3 { font-size:15px; margin-bottom:10px; color:#2d5a3d; }
+        .cai-about-card p { font-size:13px; line-height:1.9; color:#1a2622; }
+        .cai-about-hero { text-align:center; padding:30px 16px; background:linear-gradient(135deg,#2d5a3d,#5b8c5a); color:#fff; border-radius:12px; margin-bottom:12px; animation:caiFadeIn 0.5s ease; }
+        .cai-about-hero .cai-about-emoji { font-size:64px; margin-bottom:10px; }
+        .cai-about-hero h2 { font-size:20px; }
+        .cai-about-hero p { font-size:13px; opacity:0.85; margin-top:6px; }
+        .cai-stack-list { display:flex; flex-wrap:wrap; gap:8px; }
+        .cai-stack-item { padding:4px 12px; background:#eef4ee; color:#2d5a3d; border-radius:14px; font-size:12px; }
+        .cai-about-footer { text-align:center; padding:20px; font-size:12px; color:#aaa; }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div id="cai-topbar-slot"></div>
+        <div class="cai-about">
+            <div class="cai-about-hero">
+                <div class="cai-about-emoji">🌿</div>
+                <h2>山野植物手册</h2>
+                <p>AI 辅助的植物识别与检索系统</p>
+            </div>
+            <div class="cai-about-card">
+                <h3>👩‍🎓 作者信息</h3>
+                <p><strong>姓名：</strong>蔡美琪</p>
+                <p><strong>学号：</strong>24001010120</p>
+                <p><strong>完成日期：</strong>2026-12-03</p>
+            </div>
+            <div class="cai-about-card">
+                <h3>📖 项目介绍</h3>
+                <p>山野植物手册是一款面向自然爱好者的移动端 Web 应用。用户可以通过 AI 拍照识别植物、按特征加权检索植物库、浏览植物详情并收藏感兴趣的植物。同时提供了完整的后台管理系统，支持植物、分类、用户的 CRUD 操作。</p>
+            </div>
+            <div class="cai-about-card">
+                <h3>🛠️ 技术栈</h3>
+                <div class="cai-stack-list">
+                    <span class="cai-stack-item">HTML5</span>
+                    <span class="cai-stack-item">CSS3</span>
+                    <span class="cai-stack-item">原生 JavaScript</span>
+                    <span class="cai-stack-item">Node.js 后端</span>
+                    <span class="cai-stack-item">MySQL</span>
+                    <span class="cai-stack-item">JWT 鉴权</span>
+                    <span class="cai-stack-item">Qwen3-VL-8B</span>
+                    <span class="cai-stack-item">RESTful API</span>
+                </div>
+            </div>
+            <div class="cai-about-card">
+                <h3>📱 功能说明</h3>
+                <p>🏠 <strong>首页</strong>：Canvas 粒子背景 + 轮播推荐 + 热门植物</p>
+                <p>📖 <strong>列表</strong>：分类筛选 + 上拉加载更多</p>
+                <p>🔎 <strong>特征检索</strong>：5 维特征加权匹配，算法排序</p>
+                <p>📷 <strong>AI 识别</strong>：拍照上传 → Canvas 压缩 → LLM 识别</p>
+                <p>👤 <strong>个人中心</strong>：收藏管理 + 管理员后台入口</p>
+                <p>⚙️ <strong>后台管理</strong>：完整 CRUD + 数据统计</p>
+            </div>
+            <div class="cai-about-footer">© 2026 蔡美琪 · 24001010120 · Made with ❤️</div>
+        </div>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 关于页
+     */
+    (function () {
+        document.getElementById('cai-topbar-slot').innerHTML = CAI.topbar('关于项目', '/');
+    })();
+    </script>
+</body>
+</html>

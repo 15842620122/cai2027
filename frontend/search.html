@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>特征加权检索 - 山野植物手册</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-feature-group { background:#fff; border-radius:12px; margin:12px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+        .cai-feature-group h3 { font-size:14px; color:#2d5a3d; margin-bottom:10px; }
+        .cai-feature-options { display:flex; flex-wrap:wrap; gap:8px; }
+        .cai-feature-option { padding:6px 14px; border-radius:20px; font-size:13px; background:#f5f0e8; color:#666; cursor:pointer; border:1px solid transparent; transition:all 0.15s; user-select:none; }
+        .cai-feature-option:hover { background:#eee6d8; }
+        .cai-feature-option.cai-feature-active { background:#2d5a3d; color:#fff; border-color:#2d5a3d; }
+        .cai-search-bar { padding:12px; background:#fff; border-bottom:1px solid #e8dfd0; position:sticky; top:0; z-index:99; display:flex; gap:10px; }
+        .cai-search-btn { flex:1; padding:10px; font-size:14px; }
+        .cai-res-card { background:#fff; border-radius:10px; margin:10px 12px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,0.06); text-decoration:none; color:#1a2622; display:block; }
+        .cai-res-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+        .cai-res-name { font-size:16px; font-weight:600; }
+        .cai-res-score { text-align:right; }
+        .cai-res-score-num { font-size:26px; font-weight:700; color:#2d5a3d; }
+        .cai-res-score-pct { font-size:11px; color:#888; }
+        .cai-res-bar { height:6px; background:#f0ebe1; border-radius:3px; overflow:hidden; margin-top:6px; }
+        .cai-res-bar-inner { height:100%; background:linear-gradient(90deg,#5b8c5a,#2d5a3d); border-radius:3px; transition:width 0.4s; }
+        .cai-res-tags { margin-top:8px; }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div id="cai-topbar-slot"></div>
+        <div class="cai-search-bar">
+            <button class="cai-btn cai-btn-block cai-btn-warn" id="cai-reset-btn" style="flex:0 0 80px;">重置</button>
+            <button class="cai-btn cai-btn-block cai-search-btn" id="cai-search-btn">🔎 开始检索</button>
+        </div>
+        <div id="cai-feature-area">
+            <div class="cai-feature-group">
+                <h3>🍃 叶形（leaf_shape）</h3>
+                <div class="cai-feature-options" data-key="leaf_shape">
+                    <span class="cai-feature-option">卵形</span>
+                    <span class="cai-feature-option">披针形</span>
+                    <span class="cai-feature-option">掌状</span>
+                    <span class="cai-feature-option">线形</span>
+                    <span class="cai-feature-option">圆形</span>
+                    <span class="cai-feature-option">三角形</span>
+                    <span class="cai-feature-option">羽状</span>
+                </div>
+            </div>
+            <div class="cai-feature-group">
+                <h3>📐 叶序（leaf_arrangement）</h3>
+                <div class="cai-feature-options" data-key="leaf_arrangement">
+                    <span class="cai-feature-option">互生</span>
+                    <span class="cai-feature-option">对生</span>
+                    <span class="cai-feature-option">轮生</span>
+                    <span class="cai-feature-option">簇生</span>
+                </div>
+            </div>
+            <div class="cai-feature-group">
+                <h3>🌸 花色（flower_color）</h3>
+                <div class="cai-feature-options" data-key="flower_color">
+                    <span class="cai-feature-option">白</span>
+                    <span class="cai-feature-option">黄</span>
+                    <span class="cai-feature-option">紫</span>
+                    <span class="cai-feature-option">红</span>
+                    <span class="cai-feature-option">绿</span>
+                    <span class="cai-feature-option">蓝</span>
+                </div>
+            </div>
+            <div class="cai-feature-group">
+                <h3>🌼 花序（inflorescence）</h3>
+                <div class="cai-feature-options" data-key="inflorescence">
+                    <span class="cai-feature-option">伞形</span>
+                    <span class="cai-feature-option">穗状</span>
+                    <span class="cai-feature-option">头状</span>
+                    <span class="cai-feature-option">总状</span>
+                    <span class="cai-feature-option">单生</span>
+                    <span class="cai-feature-option">圆锥</span>
+                    <span class="cai-feature-option">聚伞</span>
+                </div>
+            </div>
+            <div class="cai-feature-group">
+                <h3>🌱 生活型（life_form）</h3>
+                <div class="cai-feature-options" data-key="life_form">
+                    <span class="cai-feature-option">草本</span>
+                    <span class="cai-feature-option">灌木</span>
+                    <span class="cai-feature-option">乔木</span>
+                    <span class="cai-feature-option">藤本</span>
+                </div>
+            </div>
+        </div>
+        <div id="cai-result-area"></div>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 特征加权检索
+     */
+    (function () {
+        document.getElementById('cai-topbar-slot').innerHTML = CAI.topbar('特征检索', '/');
+
+        function collectQuery() {
+            var groups = document.querySelectorAll('.cai-feature-options');
+            var q = {};
+            groups.forEach(function (g) {
+                var key = g.dataset.key;
+                var selected = [];
+                g.querySelectorAll('.cai-feature-option.cai-feature-active').forEach(function (el) {
+                    selected.push(el.textContent.trim());
+                });
+                if (selected.length) q[key] = selected;
+            });
+            return q;
+        }
+
+        document.querySelectorAll('.cai-feature-options').forEach(function (g) {
+            g.addEventListener('click', function (e) {
+                var opt = e.target.closest('.cai-feature-option');
+                if (!opt) return;
+                opt.classList.toggle('cai-feature-active');
+            });
+        });
+
+        document.getElementById('cai-reset-btn').addEventListener('click', function () {
+            document.querySelectorAll('.cai-feature-option.cai-feature-active').forEach(function (el) {
+                el.classList.remove('cai-feature-active');
+            });
+            document.getElementById('cai-result-area').innerHTML = '';
+        });
+
+        document.getElementById('cai-search-btn').addEventListener('click', function () {
+            var q = collectQuery();
+            var keys = Object.keys(q);
+            if (!keys.length) {
+                CAI.toast('请先选择至少一个特征');
+                return;
+            }
+            var area = document.getElementById('cai-result-area');
+            area.innerHTML = '<div class="cai-loading"><div class="cai-spinner"></div><span>检索中...</span></div>';
+            CAI.api.plants.searchByFeatures(q).then(function (res) {
+                if (!res || res.code !== 0) {
+                    area.innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">⚠️</div><div>检索失败</div></div>';
+                    return;
+                }
+                var list = (res.data && res.data.list) || res.data || [];
+                if (!Array.isArray(list) || !list.length) {
+                    area.innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">🔍</div><div>未找到匹配的植物，试试换个特征吧</div></div>';
+                    return;
+                }
+                var html = '';
+                list.forEach(function (item) {
+                    var plant = item.plant || item;
+                    var score = item.score_pct || item.score || 0;
+                    var tags = item.matched_features || [];
+                    var tagHtml = tags.map(function (t) { return '<span class="cai-tag">✓ ' + CAI.escapeHtml(t) + '</span>'; }).join('');
+                    html += '<a href="/detail.html?id=' + plant.id + '" class="cai-res-card">';
+                    html += '<div class="cai-res-header">';
+                    html += '<div><div class="cai-res-name">' + CAI.escapeHtml(plant.name) + '</div>';
+                    html += '<div style="font-size:12px;color:#888;margin-top:2px;">' + CAI.escapeHtml(plant.family_name || plant.family || '') + '</div></div>';
+                    html += '<div class="cai-res-score">';
+                    html += '<div class="cai-res-score-num">' + Math.round(score) + '%</div>';
+                    html += '<div class="cai-res-score-pct">相似度</div></div></div>';
+                    html += '<div class="cai-res-bar"><div class="cai-res-bar-inner" style="width:' + Math.min(100, score) + '%;"></div></div>';
+                    html += '<div class="cai-res-tags">' + tagHtml + '</div>';
+                    html += '</a>';
+                });
+                area.innerHTML = html;
+            }).catch(function () {
+                area.innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">⚠️</div><div>网络错误</div></div>';
+            });
+        });
+
+        document.getElementById('cai-root').insertAdjacentHTML('beforeend', CAI.tabbar('search'));
+    })();
+    </script>
+</body>
+</html>

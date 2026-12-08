@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>AI 拍照识别 - 山野植物手册</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-upload-area { margin:12px; background:#fff; border-radius:12px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.06); text-align:center; }
+        .cai-upload-preview { max-width:100%; max-height:260px; border-radius:8px; margin-bottom:12px; display:none; }
+        .cai-upload-hint { font-size:13px; color:#888; margin:10px 0; }
+        .cai-file-input { display:none; }
+        .cai-pick-btn { display:inline-block; padding:10px 24px; border:2px dashed #2d5a3d; border-radius:10px; color:#2d5a3d; font-size:14px; cursor:pointer; background:#eef4ee; }
+        .cai-identify-btn { width:calc(100% - 24px); margin:0 12px 12px; }
+        .cai-loading-area { display:none; text-align:center; padding:30px; }
+        .cai-loading-emoji { font-size:48px; margin-bottom:12px; }
+        .cai-cand-card { background:#fff; border-radius:10px; margin:10px 12px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+        .cai-cand-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+        .cai-cand-name { font-size:16px; font-weight:600; }
+        .cai-cand-fam { font-size:12px; color:#888; margin-bottom:8px; }
+        .cai-cand-bar { height:6px; background:#f0ebe1; border-radius:3px; overflow:hidden; margin-bottom:6px; }
+        .cai-cand-bar-inner { height:100%; background:linear-gradient(90deg,#5b8c5a,#2d5a3d); border-radius:3px; }
+        .cai-cand-bar-text { font-size:11px; color:#888; }
+        .cai-cand-match-btn { display:inline-block; margin-top:8px; padding:6px 14px; font-size:12px; background:#2d5a3d; color:#fff; border-radius:6px; text-decoration:none; }
+        .cai-error-box { background:#fdecea; border:1px solid #f5c6cb; color:#721c24; border-radius:10px; padding:14px; margin:12px; text-align:center; }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div id="cai-topbar-slot"></div>
+        <div class="cai-upload-area">
+            <img id="cai-preview" class="cai-upload-preview">
+            <input type="file" id="cai-file-input" class="cai-file-input" accept="image/*" capture="environment">
+            <div class="cai-upload-hint">📷 选择或拍摄一张植物照片</div>
+            <label for="cai-file-input" class="cai-pick-btn">📂 选择图片</label>
+        </div>
+        <button class="cai-btn cai-btn-block cai-identify-btn" id="cai-identify-btn" disabled style="opacity:0.5;">🤖 AI 识别</button>
+        <div class="cai-loading-area" id="cai-loading-area">
+            <div class="cai-loading-emoji cai-breath">🌿</div>
+            <div class="cai-loading"><div class="cai-spinner"></div><span>AI 思考中...</span></div>
+        </div>
+        <div id="cai-result-area"></div>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * AI 拍照识别
+     */
+    (function () {
+        document.getElementById('cai-topbar-slot').innerHTML = CAI.topbar('AI 拍照识别', '/');
+        var compressedB64 = '';
+
+        document.getElementById('cai-file-input').addEventListener('change', function (e) {
+            var file = e.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                compressImage(ev.target.result);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function compressImage(base64) {
+            var img = new Image();
+            img.onload = function () {
+                var maxDim = 1024;
+                var w = img.width, h = img.height;
+                if (w > h && w > maxDim) { h = h * maxDim / w; w = maxDim; }
+                else if (h > maxDim) { w = w * maxDim / h; h = maxDim; }
+                var canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                var ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                compressedB64 = canvas.toDataURL('image/jpeg', 0.8);
+                document.getElementById('cai-preview').src = compressedB64;
+                document.getElementById('cai-preview').style.display = 'block';
+                document.getElementById('cai-identify-btn').disabled = false;
+                document.getElementById('cai-identify-btn').style.opacity = '1';
+            };
+            img.src = base64;
+        }
+
+        document.getElementById('cai-identify-btn').addEventListener('click', function () {
+            if (!compressedB64) return;
+            document.getElementById('cai-loading-area').style.display = 'block';
+            document.getElementById('cai-result-area').innerHTML = '';
+            document.getElementById('cai-identify-btn').disabled = true;
+            var pureB64 = compressedB64.replace(/^data:image\/\w+;base64,/, '');
+            CAI.api.llm.identify(pureB64).then(function (res) {
+                document.getElementById('cai-loading-area').style.display = 'none';
+                document.getElementById('cai-identify-btn').disabled = false;
+                if (!res || res.code !== 0) {
+                    showError((res && res.message) || 'AI 识别失败');
+                    return;
+                }
+                var data = res.data || {};
+                var candidates = data.candidates || data.results || [];
+                if (!candidates.length) {
+                    showError('未能识别出植物，请换一张更清晰的照片试试');
+                    return;
+                }
+                var html = '';
+                candidates.forEach(function (c) {
+                    var plant = c.plant || {};
+                    var name = c.name || plant.name || '未知';
+                    var confidence = c.confidence_pct != null ? c.confidence_pct : (c.confidence || 0);
+                    if (confidence <= 1) confidence = confidence * 100;
+                    var matched = c.matched_local === true;
+                    var tags = (c.features || []).map(function (t) { return '<span class="cai-tag">' + CAI.escapeHtml(t) + '</span>'; }).join('');
+                    html += '<div class="cai-cand-card">';
+                    html += '<div class="cai-cand-head">';
+                    html += '<div class="cai-cand-name">' + CAI.escapeHtml(name) + '</div>';
+                    html += '</div>';
+                    if (plant.family_name || plant.family) {
+                        html += '<div class="cai-cand-fam">' + CAI.escapeHtml(plant.family_name || plant.family) + '</div>';
+                    }
+                    html += '<div class="cai-cand-bar"><div class="cai-cand-bar-inner" style="width:' + Math.min(100, confidence) + '%;"></div></div>';
+                    html += '<div class="cai-cand-bar-text">置信度 ' + Math.round(confidence) + '%</div>';
+                    if (tags) html += '<div style="margin-top:8px;">' + tags + '</div>';
+                    if (matched && plant.id) {
+                        html += '<a href="/detail.html?id=' + plant.id + '" class="cai-cand-match-btn">🌿 查看详情</a>';
+                    }
+                    html += '</div>';
+                });
+                document.getElementById('cai-result-area').innerHTML = html;
+            }).catch(function () {
+                document.getElementById('cai-loading-area').style.display = 'none';
+                document.getElementById('cai-identify-btn').disabled = false;
+                showError('网络错误，请稍后重试');
+            });
+        });
+
+        function showError(msg) {
+            var html = '<div class="cai-error-box">';
+            html += '<div style="font-size:36px;margin-bottom:8px;">😢</div>';
+            html += '<div>' + CAI.escapeHtml(msg) + '</div>';
+            html += '<a href="/search.html" class="cai-btn cai-btn-block" style="margin-top:12px; background:linear-gradient(135deg,#5b8c5a,#89a97a);">🔎 试试特征检索</a>';
+            html += '</div>';
+            document.getElementById('cai-result-area').innerHTML = html;
+        }
+
+        document.getElementById('cai-root').insertAdjacentHTML('beforeend', CAI.tabbar('identify'));
+    })();
+    </script>
+</body>
+</html>

@@ -1,23 +1,311 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>蔡美琪 - 项目首页</title>
-    <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
     <!--
         姓名：【蔡美琪】 | 学号：【24001010120】 |
         时间：2026-12-03 | 大模型：Trae AI
     -->
-    <div class="cai-container">
-        <h1 class="cai-title">欢迎来到蔡美琪的项目</h1>
-        <p class="cai-subtitle">学号：24001010120</p>
-        <div class="cai-links">
-            <a href="/api/" class="cai-link">测试后端接口</a>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>山野植物手册 · 蔡美琪 | 24001010120</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        body { background:#f8f6f1; }
+        .cai-mobile-wrap { background:#f8f6f1 !important; box-shadow:none !important; padding-bottom:80px; }
+
+        .cai-page-title { text-align:center; font-size:17px; font-weight:600; padding:16px 0 12px; color:#1a2622; }
+
+        .cai-hero {
+            position:relative; margin:0 14px; border-radius:20px; padding:20px 20px 0;
+            background:linear-gradient(140deg,#2d5a3d 0%,#4a7c59 60%,#5b8c5a 100%);
+            color:#fff; overflow:hidden; box-shadow:0 8px 24px rgba(45,90,61,0.25);
+        }
+        .cai-hero-tag { display:inline-block; padding:3px 10px; border-radius:12px; font-size:11px; background:rgba(255,255,255,0.2); backdrop-filter:blur(6px); margin-bottom:14px; }
+        .cai-hero h1 { font-size:22px; font-weight:700; margin-bottom:8px; letter-spacing:1px; }
+        .cai-hero-desc { font-size:12px; line-height:1.7; opacity:0.85; margin-bottom:16px; }
+        .cai-hero-btns { display:flex; gap:10px; margin-bottom:14px; }
+        .cai-hero-btns .cai-btn { padding:9px 18px; font-size:13px; border-radius:20px; }
+        .cai-hero-btns .cai-btn-primary { background:#fff; color:#2d5a3d; }
+        .cai-hero-btns .cai-btn-outline { background:transparent; border:1px solid rgba(255,255,255,0.6); color:#fff; }
+        .cai-hero-art {
+            width:100%; height:120px; border-radius:12px; overflow:hidden;
+            box-shadow:0 4px 14px rgba(0,0,0,0.2); margin-bottom:14px;
+        }
+        .cai-hero-art img { width:100%; height:100%; object-fit:cover; display:block; }
+
+        .cai-stat-row {
+            display:flex; background:rgba(255,255,255,0.12);
+            margin:0 -20px; padding:14px 0; backdrop-filter:blur(6px);
+        }
+        .cai-stat-item { flex:1; text-align:center; border-right:1px solid rgba(255,255,255,0.15); }
+        .cai-stat-item:last-child { border-right:none; }
+        .cai-stat-num { font-size:20px; font-weight:700; }
+        .cai-stat-label { font-size:11px; opacity:0.8; margin-top:2px; }
+
+        .cai-feature-row {
+            display:flex; gap:12px; margin:16px 14px 0;
+        }
+        .cai-feature-card {
+            flex:1; background:#fff; border-radius:14px; padding:12px;
+            display:flex; gap:12px; text-decoration:none; color:#1a2622;
+            box-shadow:0 2px 10px rgba(0,0,0,0.05); transition:transform 0.15s; align-items:center;
+        }
+        .cai-feature-card:active { transform:scale(0.97); }
+        .cai-feature-img {
+            width:54px; height:54px; border-radius:12px; flex-shrink:0; overflow:hidden;
+        }
+        .cai-feature-img img { width:100%; height:100%; object-fit:cover; display:block; }
+        .cai-feature-info { flex:1; min-width:0; }
+        .cai-feature-title { font-size:14px; font-weight:600; margin-bottom:3px; }
+        .cai-feature-desc { font-size:11px; color:#888; line-height:1.5; }
+
+        .cai-section { margin:22px 14px 0; }
+        .cai-section-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+        .cai-section-title { font-size:16px; font-weight:600; color:#1a2622; padding:0 !important; }
+        .cai-section-tag { font-size:11px; color:#2d5a3d; background:#eef4ee; padding:3px 10px; border-radius:10px; }
+
+        .cai-steps { background:#fff; border-radius:14px; padding:6px 14px; box-shadow:0 2px 10px rgba(0,0,0,0.04); }
+        .cai-step { display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid #f0ece3; }
+        .cai-step:last-child { border-bottom:none; }
+        .cai-step-num {
+            width:26px; height:26px; border-radius:50%; flex-shrink:0;
+            background:#eef4ee; color:#2d5a3d; font-size:13px; font-weight:700;
+            display:flex; align-items:center; justify-content:center; margin-top:1px;
+        }
+        .cai-step-title { font-size:14px; font-weight:600; margin-bottom:3px; color:#1a2622; }
+        .cai-step-desc { font-size:11px; color:#888; line-height:1.5; }
+
+        .cai-scene-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+        .cai-scene-card {
+            background:#fff; border-radius:12px; padding:14px; text-decoration:none; color:#1a2622;
+            box-shadow:0 2px 8px rgba(0,0,0,0.04); transition:transform 0.15s;
+        }
+        .cai-scene-card:active { transform:scale(0.97); }
+        .cai-scene-ico { font-size:24px; margin-bottom:8px; }
+        .cai-scene-title { font-size:14px; font-weight:600; margin-bottom:4px; }
+        .cai-scene-desc { font-size:11px; color:#888; line-height:1.5; }
+
+        .cai-hot-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+        .cai-hot-card {
+            background:#fff; border-radius:12px; overflow:hidden; text-decoration:none; color:#1a2622;
+            box-shadow:0 2px 8px rgba(0,0,0,0.05); transition:transform 0.15s;
+            animation:caiFadeIn 0.4s ease both;
+        }
+        .cai-hot-card:active { transform:scale(0.97); }
+        .cai-hot-img {
+            width:100%; height:120px; display:flex; align-items:center; justify-content:center;
+            font-size:40px; color:rgba(255,255,255,0.8); overflow:hidden;
+            background:linear-gradient(135deg,#5b8c5a,#2d5a3d);
+        }
+        .cai-hot-img img { width:100%; height:100%; object-fit:cover; display:block; }
+        .cai-hot-info { padding:10px 12px 12px; }
+        .cai-hot-name { font-size:14px; font-weight:600; margin-bottom:3px; }
+        .cai-hot-sub { font-size:11px; color:#888; }
+
+        .cai-empty-box {
+            background:#fff; border-radius:14px; padding:36px 20px; text-align:center;
+            box-shadow:0 2px 8px rgba(0,0,0,0.04); margin-bottom:20px;
+        }
+        .cai-empty-box .cai-empty-ico { font-size:52px; margin-bottom:10px; opacity:0.5; }
+        .cai-empty-box .cai-empty-title { font-size:15px; font-weight:600; color:#1a2622; margin-bottom:4px; }
+        .cai-empty-box .cai-empty-desc { font-size:12px; color:#aaa; line-height:1.6; }
+
+        .cai-plant-img-0 { background:linear-gradient(135deg,#5b8c5a,#2d5a3d); }
+        .cai-plant-img-1 { background:linear-gradient(135deg,#b5c99a,#89a97a); }
+        .cai-plant-img-2 { background:linear-gradient(135deg,#d4a574,#b8845a); }
+        .cai-plant-img-3 { background:linear-gradient(135deg,#89a97a,#5b8c5a); }
+
+        @keyframes caiFadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+
+        <div class="cai-page-title">🌿 山野植物手册</div>
+
+        <!-- Hero 大卡片 -->
+        <div class="cai-hero">
+            <div class="cai-hero-tag">✦ 本地图鉴 · 无需联网</div>
+            <h1>拍照识花草</h1>
+            <div class="cai-hero-desc">对准花朵或叶片拍摄，AI 即刻识别名称、生长习性与养护要点。</div>
+            <div class="cai-hero-btns">
+                <a href="/identify.html" class="cai-btn cai-btn-primary">📷 开始识别</a>
+                <a href="/list.html" class="cai-btn cai-btn-outline">📖 浏览图鉴</a>
+            </div>
+            <a href="/identify.html" class="cai-hero-art" style="text-decoration:none;">
+                <img src="/images/1.jpg" alt="植物参考图">
+            </a>
+            <div class="cai-stat-row">
+                <div class="cai-stat-item">
+                    <div class="cai-stat-num" id="cai-stat-plants">--</div>
+                    <div class="cai-stat-label">本地植物条目</div>
+                </div>
+                <div class="cai-stat-item">
+                    <div class="cai-stat-num">0s</div>
+                    <div class="cai-stat-label">AI 识别耗时</div>
+                </div>
+                <div class="cai-stat-item">
+                    <div class="cai-stat-num">24h</div>
+                    <div class="cai-stat-label">随时可查</div>
+                </div>
+            </div>
         </div>
+
+        <!-- 两个功能入口 -->
+        <div class="cai-feature-row">
+            <a href="/identify.html" class="cai-feature-card">
+                <div class="cai-feature-img"><img src="/images/2.jpg" alt="拍照识别"></div>
+                <div class="cai-feature-info">
+                    <div class="cai-feature-title">📷 拍照识别</div>
+                    <div class="cai-feature-desc">对准花草拍摄，立即获得本地识别结果。</div>
+                </div>
+            </a>
+            <a href="/list.html" class="cai-feature-card">
+                <div class="cai-feature-img"><img src="/images/3.jpg" alt="图鉴浏览"></div>
+                <div class="cai-feature-info">
+                    <div class="cai-feature-title">📖 图鉴浏览</div>
+                    <div class="cai-feature-desc">按分类快速翻阅，适合户外与园艺参考。</div>
+                </div>
+            </a>
+        </div>
+
+        <!-- 快速开始 -->
+        <div class="cai-section">
+            <div class="cai-section-head">
+                <div class="cai-section-title">🚀 快速开始</div>
+                <span class="cai-section-tag">3 步上手</span>
+            </div>
+            <div class="cai-steps">
+                <div class="cai-step">
+                    <div class="cai-step-num">01</div>
+                    <div>
+                        <div class="cai-step-title">拍摄花草主体</div>
+                        <div class="cai-step-desc">尽量让主体居中，避免逆光和远距离拍摄。</div>
+                    </div>
+                </div>
+                <div class="cai-step">
+                    <div class="cai-step-num">02</div>
+                    <div>
+                        <div class="cai-step-title">AI 自动识别</div>
+                        <div class="cai-step-desc">后端调用 Qwen3-VL-8B 视觉模型完成比对。</div>
+                    </div>
+                </div>
+                <div class="cai-step">
+                    <div class="cai-step-num">03</div>
+                    <div>
+                        <div class="cai-step-title">查看习性与特征</div>
+                        <div class="cai-step-desc">识别结果附带叶形、花色、花序、生活型等信息。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 推荐识别场景 -->
+        <div class="cai-section">
+            <div class="cai-section-head">
+                <div class="cai-section-title">🎯 推荐识别场景</div>
+                <span class="cai-section-tag">4 项</span>
+            </div>
+            <div class="cai-scene-grid">
+                <a href="/search.html" class="cai-scene-card">
+                    <div class="cai-scene-ico">🌳</div>
+                    <div class="cai-scene-title">公园散步</div>
+                    <div class="cai-scene-desc">辨别绿化带中的常见花卉、乔木与地被植物。</div>
+                </a>
+                <a href="/search.html" class="cai-scene-card">
+                    <div class="cai-scene-ico">🏡</div>
+                    <div class="cai-scene-title">家庭园艺</div>
+                    <div class="cai-scene-desc">查看盆栽养护要点，减少浇水过量或暴晒问题。</div>
+                </a>
+                <a href="/search.html" class="cai-scene-card">
+                    <div class="cai-scene-ico">🎓</div>
+                    <div class="cai-scene-title">校园植物</div>
+                    <div class="cai-scene-desc">识别校园常见乔木、花卉，辅助自然观察记录。</div>
+                </a>
+                <a href="/search.html" class="cai-scene-card">
+                    <div class="cai-scene-ico">✈️</div>
+                    <div class="cai-scene-title">旅行随拍</div>
+                    <div class="cai-scene-desc">旅途中随手一拍，即刻知道植物名称与基础介绍。</div>
+                </a>
+            </div>
+        </div>
+
+        <!-- 热门图鉴 -->
+        <div class="cai-section">
+            <div class="cai-section-head">
+                <div class="cai-section-title">🌟 热门图鉴</div>
+                <span class="cai-section-tag">本地植物</span>
+            </div>
+            <div class="cai-hot-grid" id="cai-hot-plants">
+                <div class="cai-loading" style="grid-column:1/-1;"><div class="cai-spinner"></div><span>加载中...</span></div>
+            </div>
+        </div>
+
+        <!-- 最近识别记录（空状态） -->
+        <div class="cai-section">
+            <div class="cai-section-head">
+                <div class="cai-section-title">🕐 最近识别记录</div>
+                <span class="cai-section-tag">0 条</span>
+            </div>
+            <div class="cai-empty-box">
+                <div class="cai-empty-ico">📷</div>
+                <div class="cai-empty-title">暂无最近识别</div>
+                <div class="cai-empty-desc">完成一次拍照识别后，这里会显示你识别过的植物。</div>
+                <a href="/identify.html" class="cai-btn" style="margin-top:14px;">立即去识别</a>
+            </div>
+        </div>
+
     </div>
-    <script src="js/main.js"></script>
+
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 首页逻辑：Hero 统计 + 热门图鉴列表渲染
+     */
+    (function () {
+
+        function renderStats() {
+            CAI.api.plants.list(1, 1).then(function (res) {
+                if (res && res.code === 0 && res.data) {
+                    var el = document.getElementById('cai-stat-plants');
+                    if (el) el.textContent = (res.data.total || 0) + '+';
+                }
+            });
+        }
+
+        function renderHotPlants() {
+            CAI.api.plants.list(1, 8).then(function (res) {
+                var box = document.getElementById('cai-hot-plants');
+                if (!res || res.code !== 0 || !res.data || !res.data.list || !res.data.list.length) {
+                    box.innerHTML = '<div class="cai-empty-box" style="grid-column:1/-1;"><div class="cai-empty-ico">🌱</div><div class="cai-empty-title">暂无植物</div><div class="cai-empty-desc">后端数据库还没有植物数据。</div></div>';
+                    return;
+                }
+                var html = '';
+                res.data.list.forEach(function (p, i) {
+                    var sub = p.leaf_shape + ' · ' + p.life_form;
+                    var imgHtml = p.image_url
+                        ? '<img src="' + p.image_url + '" alt="' + CAI.escapeHtml(p.name) + '" onerror="this.style.display=\'none\';this.parentNode.innerHTML=\'' + CAI.emojiByLifeForm(p.life_form) + '\'">'
+                        : CAI.emojiByLifeForm(p.life_form);
+                    html += '<a href="/detail.html?id=' + p.id + '" class="cai-hot-card" style="animation-delay:' + (i * 0.06) + 's">';
+                    html += '<div class="cai-hot-img">' + imgHtml + '</div>';
+                    html += '<div class="cai-hot-info">';
+                    html += '<div class="cai-hot-name">' + CAI.escapeHtml(p.name) + '</div>';
+                    html += '<div class="cai-hot-sub">' + CAI.escapeHtml(sub) + '</div>';
+                    html += '</div></a>';
+                });
+                box.innerHTML = html;
+            }).catch(function () {
+                document.getElementById('cai-hot-plants').innerHTML =
+                    '<div class="cai-empty-box" style="grid-column:1/-1;"><div class="cai-empty-ico">⚠️</div><div class="cai-empty-title">加载失败</div><div class="cai-empty-desc">请检查后端是否启动。</div></div>';
+            });
+        }
+
+        renderStats();
+        renderHotPlants();
+
+        document.getElementById('cai-root').insertAdjacentHTML('beforeend', CAI.tabbar('home'));
+    })();
+    </script>
 </body>
 </html>

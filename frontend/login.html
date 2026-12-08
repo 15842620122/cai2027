@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>登录 - 山野植物手册</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-login-wrap { padding:20px 16px; }
+        .cai-login-header { text-align:center; padding:40px 0 30px; }
+        .cai-login-header .cai-login-emoji { font-size:64px; margin-bottom:12px; }
+        .cai-login-header h2 { font-size:20px; color:#1a2622; }
+        .cai-login-header p { font-size:13px; color:#888; margin-top:4px; }
+        .cai-form-box { background:#fff; border-radius:12px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+        .cai-submit-btn { margin-top:8px; }
+        .cai-link-row { text-align:center; margin-top:16px; font-size:13px; color:#888; }
+        .cai-link-row a { color:#2d5a3d; text-decoration:none; }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div id="cai-topbar-slot"></div>
+        <div class="cai-login-wrap">
+            <div class="cai-login-header">
+                <div class="cai-login-emoji">🌿</div>
+                <h2>欢迎回来</h2>
+                <p>登录山野植物手册</p>
+            </div>
+            <div class="cai-form-box">
+                <form id="cai-login-form">
+                    <div class="cai-form-item">
+                        <label class="cai-label">用户名</label>
+                        <input type="text" class="cai-input" id="cai-username" placeholder="3-16位字母数字下划线" maxlength="16">
+                        <div class="cai-error-text" id="cai-username-err"></div>
+                    </div>
+                    <div class="cai-form-item">
+                        <label class="cai-label">密码</label>
+                        <input type="password" class="cai-input" id="cai-password" placeholder="≥ 6 位" maxlength="32">
+                        <div class="cai-error-text" id="cai-password-err"></div>
+                    </div>
+                    <button type="submit" class="cai-btn cai-btn-block cai-submit-btn">登录</button>
+                </form>
+                <div class="cai-link-row">没有账号？<a href="/register.html">去注册</a></div>
+            </div>
+        </div>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 登录页
+     */
+    (function () {
+        document.getElementById('cai-topbar-slot').innerHTML = CAI.topbar('登录', '/');
+
+        var form = document.getElementById('cai-login-form');
+        var uInput = document.getElementById('cai-username');
+        var pInput = document.getElementById('cai-password');
+        var uErr = document.getElementById('cai-username-err');
+        var pErr = document.getElementById('cai-password-err');
+
+        function validate() {
+            var ok = true;
+            uErr.textContent = ''; pErr.textContent = '';
+            uInput.classList.remove('cai-input-error');
+            pInput.classList.remove('cai-input-error');
+            var u = uInput.value.trim();
+            var p = pInput.value;
+            if (!/^[A-Za-z0-9_]{3,16}$/.test(u)) {
+                uErr.textContent = '用户名需为 3-16 位字母/数字/下划线';
+                uInput.classList.add('cai-input-error');
+                ok = false;
+            }
+            if (p.length < 6) {
+                pErr.textContent = '密码至少 6 位';
+                pInput.classList.add('cai-input-error');
+                ok = false;
+            }
+            return ok;
+        }
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!validate()) return;
+            var btn = form.querySelector('button[type=submit]');
+            btn.disabled = true; btn.textContent = '登录中...';
+            CAI.api.users.login(uInput.value.trim(), pInput.value).then(function (res) {
+                btn.disabled = false; btn.textContent = '登录';
+                if (!res || res.code !== 0) {
+                    CAI.toast((res && res.message) || '登录失败');
+                    return;
+                }
+                var token = res.data && res.data.token;
+                var user = res.data && (res.data.user || res.data);
+                if (token) CAI.setToken(token);
+                if (user) CAI.setUser(user);
+                CAI.toast('登录成功');
+                var redirect = CAI.getQuery('redirect');
+                setTimeout(function () { location.href = redirect || '/profile.html'; }, 500);
+            }).catch(function () {
+                btn.disabled = false; btn.textContent = '登录';
+                CAI.toast('网络错误');
+            });
+        });
+    })();
+    </script>
+</body>
+</html>

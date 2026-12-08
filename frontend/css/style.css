@@ -8,52 +8,177 @@
     box-sizing: border-box;
 }
 
-body {
-    font-family: "Microsoft YaHei", sans-serif;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+html, body {
+    height: 100%;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #fff;
+    overflow-x: hidden;
+}
+
+#cai-bg-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+}
+
+.cai-wrapper {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 60px 40px 40px;
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.cai-header {
+    text-align: center;
+    margin-bottom: 50px;
+    animation: caiFadeDown 0.8s ease-out;
+}
+
+.cai-avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    font-size: 42px;
+    font-weight: bold;
     display: flex;
     justify-content: center;
     align-items: center;
-}
-
-.cai-container {
-    background: #fff;
-    padding: 60px 80px;
-    border-radius: 16px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-    text-align: center;
+    margin: 0 auto 20px;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5);
 }
 
 .cai-title {
-    font-size: 32px;
-    color: #333;
-    margin-bottom: 12px;
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    margin-bottom: 10px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
 
-.cai-subtitle {
+.cai-student-id {
     font-size: 16px;
-    color: #888;
-    margin-bottom: 32px;
+    color: #b8b8d4;
+    margin-bottom: 20px;
+    letter-spacing: 2px;
 }
 
-.cai-links {
+.cai-project-info {
     display: flex;
-    gap: 16px;
+    gap: 12px;
     justify-content: center;
     flex-wrap: wrap;
 }
 
-.cai-link {
-    display: inline-block;
-    padding: 12px 28px;
-    background: #667eea;
-    color: #fff;
-    text-decoration: none;
-    border-radius: 8px;
-    transition: background 0.3s;
+.cai-tag {
+    padding: 8px 20px;
+    border-radius: 30px;
+    font-size: 14px;
+    backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.cai-link:hover {
-    background: #5568d3;
+.cai-tag-name {
+    color: #a0c4ff;
+}
+
+.cai-tag-type {
+    color: #ffb3c1;
+}
+
+.cai-nav-section {
+    flex: 1;
+    animation: caiFadeUp 0.8s ease-out;
+}
+
+.cai-section-title {
+    font-size: 22px;
+    margin-bottom: 24px;
+    padding-left: 12px;
+    border-left: 4px solid #667eea;
+    color: #e0e0f0;
+}
+
+.cai-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+}
+
+.cai-card {
+    position: relative;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 16px;
+    padding: 28px 24px;
+    text-decoration: none;
+    color: #fff;
+    backdrop-filter: blur(14px);
+    transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
+    overflow: hidden;
+}
+
+.cai-card:hover {
+    transform: translateY(-6px);
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 15px 40px rgba(102, 126, 234, 0.35);
+    border-color: rgba(102, 126, 234, 0.6);
+}
+
+.cai-card-icon {
+    font-size: 36px;
+    margin-bottom: 14px;
+}
+
+.cai-card-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.cai-card-desc {
+    font-size: 13px;
+    color: #a0a0c0;
+}
+
+.cai-card-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    letter-spacing: 1px;
+}
+
+.cai-badge-front {
+    background: linear-gradient(135deg, #f093fb, #f5576c);
+}
+
+.cai-footer {
+    text-align: center;
+    padding-top: 40px;
+    color: #777799;
+    font-size: 13px;
+    letter-spacing: 1px;
+}
+
+@keyframes caiFadeDown {
+    from { opacity: 0; transform: translateY(-30px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes caiFadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
 }

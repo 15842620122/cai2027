@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>用户管理 - 后台</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-admin-header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:linear-gradient(135deg,#1a2622,#2d5a3d); color:#fff; }
+        .cai-admin-header h1 { font-size:16px; font-weight:600; }
+        .cai-admin-header a, .cai-admin-header button { color:#fff; text-decoration:none; font-size:13px; background:none; border:none; cursor:pointer; padding:4px 10px; }
+        .cai-user-row { display:flex; align-items:center; padding:12px 14px; background:#fff; border-radius:10px; margin:0 12px 8px; box-shadow:0 2px 6px rgba(0,0,0,0.04); }
+        .cai-user-row .cai-u-avatar { width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,#89a97a,#5b8c5a); color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; margin-right:12px; flex-shrink:0; }
+        .cai-user-row .cai-u-info { flex:1; min-width:0; }
+        .cai-user-row .cai-u-name { font-size:14px; font-weight:600; }
+        .cai-user-row .cai-u-meta { font-size:11px; color:#888; margin-top:2px; }
+        .cai-user-row .cai-u-meta span { display:inline-block; margin-right:6px; }
+        .cai-role-select { padding:4px 8px; border-radius:6px; border:1px solid #d5cdc0; font-size:12px; margin-right:6px; background:#fff; }
+        .cai-btn-del { padding:4px 10px; font-size:12px; border:none; border-radius:6px; cursor:pointer; background:#fdecea; color:#d9534f; }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div class="cai-admin-header">
+            <a href="/admin.html">‹ 返回</a>
+            <h1>👥 用户管理</h1>
+            <button id="cai-logout-btn">退出</button>
+        </div>
+        <div id="cai-user-list"><div class="cai-loading"><div class="cai-spinner"></div><span>加载中...</span></div></div>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 后台用户管理
+     */
+    (function () {
+        if (!CAI.requireLogin()) return;
+        var user = CAI.getUser();
+        if (!user || user.role !== 'admin') { location.href = '/login.html'; return; }
+        var myId = user.id;
+
+        document.getElementById('cai-logout-btn').addEventListener('click', function () { CAI.logout(); location.href = '/login.html'; });
+
+        function loadList() {
+            CAI.api.admin.users().then(function (res) {
+                if (!res || res.code !== 0) {
+                    document.getElementById('cai-user-list').innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">⚠️</div><div>加载失败</div></div>';
+                    return;
+                }
+                var list = res.data || [];
+                if (!Array.isArray(list)) list = list.list || [];
+                if (!list.length) {
+                    document.getElementById('cai-user-list').innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">👥</div><div>暂无用户</div></div>';
+                    return;
+                }
+                var html = '';
+                list.forEach(function (u) {
+                    var initial = (u.username || '?').charAt(0).toUpperCase();
+                    var isSelf = String(u.id) === String(myId);
+                    html += '<div class="cai-user-row">';
+                    html += '<div class="cai-u-avatar">' + initial + '</div>';
+                    html += '<div class="cai-u-info"><div class="cai-u-name">' + CAI.escapeHtml(u.username) + (isSelf ? ' <span style="font-size:10px;color:#2d5a3d;">(我)</span>' : '') + '</div>';
+                    html += '<div class="cai-u-meta">';
+                    html += '<span>ID:' + u.id + '</span>';
+                    if (u.created_at) html += '<span>注册:' + u.created_at + '</span>';
+                    if (u.nickname) html += '<span>昵称:' + CAI.escapeHtml(u.nickname) + '</span>';
+                    html += '</div></div>';
+                    html += '<select class="cai-role-select" data-id="' + u.id + '">';
+                    html += '<option value="user"' + (u.role !== 'admin' ? ' selected' : '') + '>普通</option>';
+                    html += '<option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>管理员</option>';
+                    html += '</select>';
+                    html += '<button class="cai-btn-del" data-id="' + u.id + '"' + (isSelf ? ' disabled style="opacity:0.4;cursor:not-allowed;"' : '') + '>删除</button>';
+                    html += '</div>';
+                });
+                document.getElementById('cai-user-list').innerHTML = html;
+            }).catch(function () {
+                document.getElementById('cai-user-list').innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">⚠️</div><div>网络错误</div></div>';
+            });
+        }
+
+        document.getElementById('cai-user-list').addEventListener('change', function (e) {
+            if (e.target.tagName === 'SELECT' && e.target.classList.contains('cai-role-select')) {
+                var id = e.target.dataset.id;
+                var role = e.target.value;
+                CAI.api.admin.updateUser(id, { role: role }).then(function (res) {
+                    if (res && res.code === 0) CAI.toast('角色已更新');
+                    else { CAI.toast((res && res.message) || '更新失败'); loadList(); }
+                }).catch(function () { CAI.toast('网络错误'); loadList(); });
+            }
+        });
+
+        document.getElementById('cai-user-list').addEventListener('click', function (e) {
+            var btn = e.target.closest('button.cai-btn-del');
+            if (!btn) return;
+            var id = btn.dataset.id;
+            if (!confirm('确定删除该用户？此操作不可恢复！')) return;
+            CAI.api.admin.deleteUser(id).then(function (res) {
+                if (res && res.code === 0) { CAI.toast('删除成功'); loadList(); }
+                else CAI.toast((res && res.message) || '删除失败');
+            }).catch(function () { CAI.toast('网络错误'); });
+        });
+
+        loadList();
+    })();
+    </script>
+</body>
+</html>

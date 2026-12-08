@@ -1,0 +1,15 @@
+你的题目：山野植物手册
+项目：移动端
+github仓库地址：https://github.com/15842620122/cai2027
+硅基流动：api-key：sk-evrxyjgysidhhjljzmgmxbiinblskewesprfvogyyxnvouou
+curl --request POST \
+  --url https://api.siliconflow.cn/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "model": "deepseek-ai/DeepSeek-V4-Flash",
+    "messages": [
+      {"role": "system", "content": "You are a helpful assistant."},
+      {"role": "user", "content": "Hello, please introduce yourself."}
+    ]
+  }'

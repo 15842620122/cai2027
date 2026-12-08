@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>植物管理 - 后台</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-admin-header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:linear-gradient(135deg,#1a2622,#2d5a3d); color:#fff; }
+        .cai-admin-header h1 { font-size:16px; font-weight:600; }
+        .cai-admin-header a, .cai-admin-header button { color:#fff; text-decoration:none; font-size:13px; background:none; border:none; cursor:pointer; padding:4px 10px; }
+        .cai-toolbar { display:flex; gap:10px; padding:12px; }
+        .cai-toolbar input { flex:1; }
+        .cai-admin-btn { padding:8px 14px; font-size:13px; white-space:nowrap; }
+        .cai-plant-row { display:flex; align-items:center; padding:12px; background:#fff; border-radius:10px; margin:0 12px 8px; box-shadow:0 2px 6px rgba(0,0,0,0.04); }
+        .cai-plant-row .cai-row-emoji { width:40px; height:40px; border-radius:8px; background:linear-gradient(135deg,#5b8c5a,#2d5a3d); display:flex; align-items:center; justify-content:center; font-size:22px; margin-right:12px; flex-shrink:0; }
+        .cai-plant-row .cai-row-info { flex:1; min-width:0; }
+        .cai-plant-row .cai-row-name { font-size:14px; font-weight:600; }
+        .cai-plant-row .cai-row-fam { font-size:11px; color:#888; margin-top:2px; }
+        .cai-plant-row .cai-row-ops { display:flex; gap:6px; flex-shrink:0; }
+        .cai-plant-row .cai-row-ops button { padding:4px 10px; font-size:12px; border:none; border-radius:6px; cursor:pointer; }
+        .cai-btn-edit { background:#eef4ee; color:#2d5a3d; }
+        .cai-btn-del { background:#fdecea; color:#d9534f; }
+        .cai-pagination { display:flex; justify-content:center; align-items:center; gap:8px; padding:16px; }
+        .cai-pagination button { padding:6px 12px; border:none; border-radius:6px; background:#2d5a3d; color:#fff; font-size:13px; cursor:pointer; }
+        .cai-pagination button:disabled { background:#ccc; cursor:not-allowed; }
+        .cai-pagination span { font-size:13px; color:#666; }
+        /* 弹窗 */
+        .cai-modal-mask { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; align-items:flex-end; justify-content:center; }
+        .cai-modal { background:#fff; width:100%; max-width:480px; max-height:90vh; border-radius:16px 16px 0 0; padding:20px; overflow-y:auto; animation:caiSlideUp 0.25s ease; }
+        @keyframes caiSlideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+        .cai-modal h3 { font-size:16px; margin-bottom:12px; text-align:center; color:#2d5a3d; }
+        .cai-modal-close { text-align:center; margin-top:14px; }
+        select.cai-input { appearance:auto; }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div class="cai-admin-header">
+            <a href="/admin.html">‹ 返回</a>
+            <h1>🌿 植物管理</h1>
+            <button id="cai-logout-btn">退出</button>
+        </div>
+        <div class="cai-toolbar">
+            <input type="text" class="cai-input" id="cai-search-input" placeholder="搜索植物名...">
+            <button class="cai-btn cai-btn-warn cai-admin-btn" id="cai-search-btn">搜索</button>
+            <button class="cai-btn cai-admin-btn" id="cai-add-btn">+ 新增</button>
+        </div>
+        <div id="cai-plant-list"><div class="cai-loading"><div class="cai-spinner"></div><span>加载中...</span></div></div>
+        <div class="cai-pagination" id="cai-pagination"></div>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 后台植物 CRUD
+     */
+    (function () {
+        if (!CAI.requireLogin()) return;
+        var user = CAI.getUser();
+        if (!user || user.role !== 'admin') { location.href = '/login.html'; return; }
+
+        document.getElementById('cai-logout-btn').addEventListener('click', function () { CAI.logout(); location.href = '/login.html'; });
+
+        var page = 1, size = 10, total = 0, keyword = '';
+        var editId = null;
+
+        var LEAF_SHAPES = ['卵形','披针形','掌状','线形','圆形','三角形','羽状'];
+        var LEAF_ARRS = ['互生','对生','轮生','簇生'];
+        var FLOWER_COLORS = ['白','黄','紫','红','绿','蓝'];
+        var INFLORESCENCES = ['伞形','穗状','头状','总状','单生','圆锥','聚伞'];
+        var LIFE_FORMS = ['草本','灌木','乔木','藤本'];
+
+        function loadList() {
+            var kw = document.getElementById('cai-search-input').value.trim();
+            CAI.api.admin.plants(page, size, kw).then(function (res) {
+                if (!res || res.code !== 0) {
+                    document.getElementById('cai-plant-list').innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">⚠️</div><div>加载失败</div></div>';
+                    return;
+                }
+                var data = res.data || {};
+                var list = data.list || [];
+                total = data.total || 0;
+                if (!list.length) {
+                    document.getElementById('cai-plant-list').innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">🌱</div><div>暂无植物数据</div></div>';
+                    document.getElementById('cai-pagination').innerHTML = '';
+                    return;
+                }
+                var html = '';
+                list.forEach(function (p) {
+                    var emoji = CAI.emojiByLifeForm(p.life_form);
+                    html += '<div class="cai-plant-row">';
+                    html += '<div class="cai-row-emoji">' + emoji + '</div>';
+                    html += '<div class="cai-row-info"><div class="cai-row-name">' + CAI.escapeHtml(p.name) + '</div>';
+                    html += '<div class="cai-row-fam">ID:' + p.id + ' · ' + CAI.escapeHtml(p.family_name || p.family || '') + ' · ' + CAI.escapeHtml(p.life_form || '') + '</div></div>';
+                    html += '<div class="cai-row-ops">';
+                    html += '<button class="cai-btn-edit" data-id="' + p.id + '">编辑</button>';
+                    html += '<button class="cai-btn-del" data-id="' + p.id + '">删除</button>';
+                    html += '</div></div>';
+                });
+                document.getElementById('cai-plant-list').innerHTML = html;
+                renderPagination();
+            }).catch(function () {
+                document.getElementById('cai-plant-list').innerHTML = '<div class="cai-empty"><div class="cai-empty-icon">⚠️</div><div>网络错误</div></div>';
+            });
+        }
+
+        function renderPagination() {
+            var pages = Math.max(1, Math.ceil(total / size));
+            var html = '';
+            html += '<button ' + (page <= 1 ? 'disabled' : '') + ' id="cai-prev">‹</button>';
+            html += '<span>' + page + ' / ' + pages + '  (共 ' + total + ' 条)</span>';
+            html += '<button ' + (page >= pages ? 'disabled' : '') + ' id="cai-next">›</button>';
+            document.getElementById('cai-pagination').innerHTML = html;
+            document.getElementById('cai-prev').addEventListener('click', function () { page--; loadList(); });
+            document.getElementById('cai-next').addEventListener('click', function () { page++; loadList(); });
+        }
+
+        document.getElementById('cai-search-btn').addEventListener('click', function () { page = 1; loadList(); });
+        document.getElementById('cai-add-btn').addEventListener('click', function () { editId = null; showForm(); });
+
+        document.getElementById('cai-plant-list').addEventListener('click', function (e) {
+            var btn = e.target.closest('button');
+            if (!btn) return;
+            var id = btn.dataset.id;
+            if (btn.classList.contains('cai-btn-edit')) {
+                CAI.api.plants.get(id).then(function (res) {
+                    if (res && res.code === 0) { editId = id; showForm(res.data); }
+                    else CAI.toast('加载数据失败');
+                });
+            } else if (btn.classList.contains('cai-btn-del')) {
+                if (!confirm('确定删除该植物？')) return;
+                CAI.api.admin.deletePlant(id).then(function (res) {
+                    if (res && res.code === 0) { CAI.toast('删除成功'); loadList(); }
+                    else CAI.toast((res && res.message) || '删除失败');
+                }).catch(function () { CAI.toast('网络错误'); });
+            }
+        });
+
+        function selectOptions(arr, selected) {
+            return arr.map(function (v) { return '<option value="' + v + '"' + (selected === v ? ' selected' : '') + '>' + v + '</option>'; }).join('');
+        }
+
+        function showForm(data) {
+            data = data || {};
+            var html = '<div class="cai-modal-mask" id="cai-modal"><div class="cai-modal">';
+            html += '<h3>' + (editId ? '编辑植物' : '新增植物') + '</h3>';
+            html += '<div class="cai-form-item"><label class="cai-label">名称 *</label><input class="cai-input" id="f-name" value="' + CAI.escapeHtml(data.name || '') + '"></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">分类 ID</label><input class="cai-input" id="f-family" value="' + (data.family_id || '') + '" placeholder="输入分类数字 ID"></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">叶形</label><select class="cai-input" id="f-leaf">' + selectOptions(LEAF_SHAPES, data.leaf_shape) + '</select></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">叶序</label><select class="cai-input" id="f-arrange">' + selectOptions(LEAF_ARRS, data.leaf_arrangement) + '</select></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">花色</label><select class="cai-input" id="f-color">' + selectOptions(FLOWER_COLORS, data.flower_color) + '</select></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">花序</label><select class="cai-input" id="f-infores">' + selectOptions(INFLORESCENCES, data.inflorescence) + '</select></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">生活型</label><select class="cai-input" id="f-life">' + selectOptions(LIFE_FORMS, data.life_form) + '</select></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">栖息地</label><input class="cai-input" id="f-habitat" value="' + CAI.escapeHtml(data.habitat || '') + '"></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">图片 URL</label><input class="cai-input" id="f-image" value="' + CAI.escapeHtml(data.image || '') + '"></div>';
+            html += '<div class="cai-form-item"><label class="cai-label">描述</label><textarea class="cai-input" id="f-desc" rows="4" style="resize:none;">' + CAI.escapeHtml(data.description || '') + '</textarea></div>';
+            html += '<button class="cai-btn cai-btn-block" id="cai-save-btn">保存</button>';
+            html += '<div class="cai-modal-close"><button class="cai-btn cai-btn-ghost" id="cai-cancel-btn">取消</button></div>';
+            html += '</div></div>';
+            document.body.insertAdjacentHTML('beforeend', html);
+            document.getElementById('cai-cancel-btn').addEventListener('click', function () { document.getElementById('cai-modal').remove(); });
+            document.getElementById('cai-modal').addEventListener('click', function (e) { if (e.target.id === 'cai-modal') e.target.remove(); });
+            document.getElementById('cai-save-btn').addEventListener('click', saveForm);
+        }
+
+        function saveForm() {
+            var name = document.getElementById('f-name').value.trim();
+            if (!name) { CAI.toast('请输入名称'); return; }
+            var payload = {
+                name: name,
+                family_id: document.getElementById('f-family').value,
+                leaf_shape: document.getElementById('f-leaf').value,
+                leaf_arrangement: document.getElementById('f-arrange').value,
+                flower_color: document.getElementById('f-color').value,
+                inflorescence: document.getElementById('f-infores').value,
+                life_form: document.getElementById('f-life').value,
+                habitat: document.getElementById('f-habitat').value,
+                image: document.getElementById('f-image').value,
+                description: document.getElementById('f-desc').value
+            };
+            var req = editId ? CAI.api.admin.updatePlant(editId, payload) : CAI.api.admin.createPlant(payload);
+            req.then(function (res) {
+                if (res && res.code === 0) {
+                    CAI.toast('保存成功');
+                    document.getElementById('cai-modal').remove();
+                    loadList();
+                } else {
+                    CAI.toast((res && res.message) || '保存失败');
+                }
+            }).catch(function () { CAI.toast('网络错误'); });
+        }
+
+        loadList();
+    })();
+    </script>
+</body>
+</html>

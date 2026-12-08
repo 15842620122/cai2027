@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>植物列表 - 山野植物手册</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-cat-chips { display:flex; gap:8px; padding:12px; overflow-x:auto; white-space:nowrap; -webkit-overflow-scrolling:touch; background:#fff; position:sticky; top:0; z-index:99; border-bottom:1px solid #e8dfd0; }
+        .cai-cat-chips::-webkit-scrollbar { display:none; }
+        .cai-chip { display:inline-block; padding:6px 14px; border-radius:20px; font-size:13px; background:#f5f0e8; color:#666; border:1px solid transparent; text-decoration:none; cursor:pointer; transition:all 0.2s; flex-shrink:0; }
+        .cai-chip.cai-chip-active { background:#2d5a3d; color:#fff; }
+        .cai-load-more { text-align:center; padding:14px; font-size:12px; color:#888; }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div id="cai-topbar-slot"></div>
+        <div class="cai-cat-chips" id="cai-cat-chips"><span class="cai-loading"><div class="cai-spinner"></div></span></div>
+        <div class="cai-grid" id="cai-plant-list"><div class="cai-loading" style="grid-column:1/-1;"><div class="cai-spinner"></div><span>加载中...</span></div></div>
+        <div class="cai-load-more" id="cai-load-more"></div>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 植物列表：分类筛选 + 2列卡片 + 上拉加载
+     */
+    (function () {
+        document.getElementById('cai-topbar-slot').innerHTML = CAI.topbar('植物列表', '/');
+        var currentCat = 0;
+        var page = 1;
+        var size = 10;
+        var hasMore = true;
+        var loading = false;
+        var catOptions = [];
+
+        function loadCategories() {
+            CAI.api.categories.all().then(function (res) {
+                var cats = [];
+                if (res && res.code === 0 && res.data) {
+                    cats = Array.isArray(res.data) ? res.data : (res.data.list || []);
+                }
+                catOptions = cats;
+                var html = '<span class="cai-chip cai-chip-active" data-id="0">全部</span>';
+                cats.forEach(function (c) {
+                    html += '<span class="cai-chip" data-id="' + c.id + '">' + CAI.escapeHtml(c.name) + '</span>';
+                });
+                var wrap = document.getElementById('cai-cat-chips');
+                wrap.innerHTML = html;
+                wrap.addEventListener('click', function (e) {
+                    var chip = e.target.closest('.cai-chip');
+                    if (!chip) return;
+                    wrap.querySelectorAll('.cai-chip').forEach(function (c) { c.classList.remove('cai-chip-active'); });
+                    chip.classList.add('cai-chip-active');
+                    currentCat = parseInt(chip.dataset.id, 10);
+                    page = 1;
+                    hasMore = true;
+                    document.getElementById('cai-plant-list').innerHTML = '';
+                    loadPlants(true);
+                });
+                loadPlants(true);
+            }).catch(function () {
+                document.getElementById('cai-cat-chips').innerHTML = '<span class="cai-chip cai-chip-active" data-id="0">全部</span>';
+                loadPlants(true);
+            });
+        }
+
+        function loadPlants(reset) {
+            if (loading) return;
+            loading = true;
+            var loadMoreEl = document.getElementById('cai-load-more');
+            if (reset) loadMoreEl.textContent = '';
+            if (!reset && !hasMore) { loading = false; return; }
+            CAI.api.plants.list(page, size, currentCat || undefined).then(function (res) {
+                loading = false;
+                if (!res || res.code !== 0) {
+                    document.getElementById('cai-plant-list').innerHTML =
+                        '<div class="cai-empty" style="grid-column:1/-1;"><div class="cai-empty-icon">⚠️</div><div>加载失败</div></div>';
+                    return;
+                }
+                var data = res.data || {};
+                var list = data.list || [];
+                var total = data.total || 0;
+                if (reset) {
+                    if (!list.length) {
+                        document.getElementById('cai-plant-list').innerHTML =
+                            '<div class="cai-empty" style="grid-column:1/-1;"><div class="cai-empty-icon">🌱</div><div>该分类下暂无植物</div></div>';
+                        loadMoreEl.textContent = '';
+                        return;
+                    }
+                    document.getElementById('cai-plant-list').innerHTML = '';
+                }
+                list.forEach(function (p) {
+                    var imgHtml = p.image_url
+                        ? '<img src="' + p.image_url + '" alt="' + CAI.escapeHtml(p.name) + '" onerror="this.style.display=\'none\';this.parentNode.innerHTML=\'' + CAI.emojiByLifeForm(p.life_form) + '\'">'
+                        : CAI.emojiByLifeForm(p.life_form);
+                    var card = '<a href="/detail.html?id=' + p.id + '" class="cai-plant-card">';
+                    card += '<div class="cai-plant-img">' + imgHtml + '</div>';
+                    card += '<div class="cai-plant-info">';
+                    card += '<div class="cai-plant-name">' + CAI.escapeHtml(p.name) + '</div>';
+                    card += '<div class="cai-plant-fam">' + CAI.escapeHtml(p.family_name || p.family || '') + '</div>';
+                    card += '</div></a>';
+                    document.getElementById('cai-plant-list').insertAdjacentHTML('beforeend', card);
+                });
+                var loaded = document.querySelectorAll('#cai-plant-list .cai-plant-card').length;
+                if (loaded >= total || list.length < size) {
+                    hasMore = false;
+                    loadMoreEl.textContent = loaded > 0 ? '— 已加载全部 —' : '';
+                } else {
+                    page++;
+                    loadMoreEl.innerHTML = '<div class="cai-loading" style="display:inline-flex; padding:0;"><div class="cai-spinner"></div><span>加载更多...</span></div>';
+                }
+            }).catch(function () {
+                loading = false;
+                loadMoreEl.textContent = '加载失败，点击重试';
+            });
+        }
+
+        window.addEventListener('scroll', function () {
+            if (loading || !hasMore) return;
+            var wrap = document.getElementById('cai-root');
+            var scrollTop = window.scrollY || document.documentElement.scrollTop;
+            var clientH = window.innerHeight;
+            var scrollH = document.documentElement.scrollHeight;
+            if (scrollTop + clientH >= scrollH - 80) {
+                loadPlants(false);
+            }
+        });
+
+        loadCategories();
+        document.getElementById('cai-root').insertAdjacentHTML('beforeend', CAI.tabbar('search'));
+    })();
+    </script>
+</body>
+</html>

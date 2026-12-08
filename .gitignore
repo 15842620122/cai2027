@@ -2,3 +2,14 @@ node_modules/
 .env
 *.log
 .DS_Store
+.libs/
+.screenshots/
+.trae/
+.trae-html-share-packages/
+_shots/
+_report_content.*
+_scan.py
+_shot.ps1
+~$*
+高级网页设计I*
+项目报告-蔡美琪.docx

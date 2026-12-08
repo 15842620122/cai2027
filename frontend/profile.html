@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!--
+        姓名：【蔡美琪】 | 学号：【24001010120】 |
+        时间：2026-12-03 | 大模型：Trae AI
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>个人中心 - 山野植物手册</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-profile-header { padding:24px 16px; background:linear-gradient(135deg,#2d5a3d,#5b8c5a); color:#fff; text-align:center; }
+        .cai-profile-avatar { width:64px; height:64px; border-radius:50%; overflow:hidden; border:3px solid rgba(255,255,255,0.4); background:rgba(255,255,255,0.2); margin:0 auto 10px; display:flex; align-items:center; justify-content:center; font-size:36px; }
+        .cai-profile-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+        .cai-profile-name { font-size:18px; font-weight:600; }
+        .cai-profile-meta { font-size:12px; opacity:0.85; margin-top:4px; }
+        .cai-section { margin:12px; }
+        .cai-section-title-mini { font-size:14px; color:#1a2622; font-weight:600; padding:8px 4px; }
+        .cai-profile-item { display:flex; align-items:center; padding:14px 16px; background:#fff; border-radius:10px; margin-bottom:8px; box-shadow:0 2px 6px rgba(0,0,0,0.04); text-decoration:none; color:#1a2622; }
+        .cai-profile-item .cai-item-icon { font-size:20px; margin-right:10px; }
+        .cai-profile-item .cai-item-text { flex:1; font-size:14px; }
+        .cai-profile-item .cai-item-arrow { color:#ccc; font-size:16px; }
+        .cai-collect-item { display:flex; align-items:center; padding:12px; background:#fff; border-radius:10px; margin-bottom:8px; box-shadow:0 2px 6px rgba(0,0,0,0.04); text-decoration:none; color:#1a2622; }
+        .cai-collect-emoji { width:44px; height:44px; border-radius:8px; background:linear-gradient(135deg,#5b8c5a,#2d5a3d); display:flex; align-items:center; justify-content:center; font-size:24px; flex-shrink:0; margin-right:12px; }
+        .cai-collect-info { flex:1; min-width:0; }
+        .cai-collect-name { font-size:14px; font-weight:600; }
+        .cai-collect-fam { font-size:11px; color:#888; margin-top:2px; }
+        .cai-admin-entry { border:1px solid #ccc; color:#666; background:#f5f0e8; }
+        .cai-logout-btn { display:block; text-align:center; padding:14px; background:#fff; border-radius:10px; margin:20px 12px; color:#e8703a; text-decoration:none; font-size:14px; box-shadow:0 2px 6px rgba(0,0,0,0.04); }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div class="cai-profile-header">
+            <div class="cai-profile-avatar" id="cai-p-avatar"><img src="/images/a.jpg" alt="头像"></div>
+            <div class="cai-profile-name" id="cai-p-name">加载中...</div>
+            <div class="cai-profile-meta" id="cai-p-meta"></div>
+        </div>
+
+        <div class="cai-section">
+            <div class="cai-section-title-mini">❤️ 我的收藏</div>
+            <div id="cai-collect-list"><div class="cai-loading"><div class="cai-spinner"></div><span>加载中...</span></div></div>
+        </div>
+
+        <div class="cai-section">
+            <div class="cai-profile-item" id="cai-admin-entry" style="display:none;">
+                <span class="cai-item-icon">⚙️</span>
+                <span class="cai-item-text">管理后台入口</span>
+                <span class="cai-item-arrow">›</span>
+            </div>
+            <a href="/about.html" class="cai-profile-item">
+                <span class="cai-item-icon">ℹ️</span>
+                <span class="cai-item-text">关于项目</span>
+                <span class="cai-item-arrow">›</span>
+            </a>
+        </div>
+
+        <a href="javascript:;" class="cai-logout-btn" id="cai-logout-btn">退出登录</a>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 个人中心
+     */
+    (function () {
+        if (!CAI.requireLogin()) return;
+        var user = CAI.getUser() || {};
+        document.getElementById('cai-p-name').textContent = user.username || '用户';
+        var meta = [];
+        if (user.role) meta.push(user.role === 'admin' ? '🛡️ 管理员' : '👤 普通用户');
+        if (user.created_at) meta.push('注册于 ' + user.created_at);
+        document.getElementById('cai-p-meta').textContent = meta.join(' · ');
+
+        if (user.role === 'admin') {
+            var adminEntry = document.getElementById('cai-admin-entry');
+            adminEntry.style.display = 'flex';
+            adminEntry.addEventListener('click', function () { location.href = '/admin.html'; });
+        }
+
+        function loadCollections() {
+            CAI.api.collections.list().then(function (res) {
+                if (!res || res.code !== 0) {
+                    document.getElementById('cai-collect-list').innerHTML =
+                        '<div class="cai-empty"><div class="cai-empty-icon">❤️</div><div>收藏列表加载失败</div></div>';
+                    return;
+                }
+                var list = res.data || [];
+                if (!list.length) {
+                    document.getElementById('cai-collect-list').innerHTML =
+                        '<div class="cai-empty"><div class="cai-empty-icon">🌱</div><div>还没有收藏任何植物</div><a href="/list.html" class="cai-btn" style="margin-top:12px;">去探索植物</a></div>';
+                    return;
+                }
+                var html = '';
+                list.forEach(function (item) {
+                    var plant = item.plant || item;
+                    var emoji = CAI.emojiByLifeForm(plant.life_form);
+                    html += '<a href="/detail.html?id=' + plant.id + '" class="cai-collect-item">';
+                    html += '<div class="cai-collect-emoji">' + emoji + '</div>';
+                    html += '<div class="cai-collect-info">';
+                    html += '<div class="cai-collect-name">' + CAI.escapeHtml(plant.name) + '</div>';
+                    html += '<div class="cai-collect-fam">' + CAI.escapeHtml(plant.family_name || plant.family || '') + '</div>';
+                    html += '</div></a>';
+                });
+                document.getElementById('cai-collect-list').innerHTML = html;
+            }).catch(function () {
+                document.getElementById('cai-collect-list').innerHTML =
+                    '<div class="cai-empty"><div class="cai-empty-icon">⚠️</div><div>网络错误</div></div>';
+            });
+        }
+        loadCollections();
+
+        document.getElementById('cai-logout-btn').addEventListener('click', function () {
+            if (!confirm('确定要退出登录吗？')) return;
+            CAI.logout();
+            CAI.toast('已退出');
+            setTimeout(function () { location.href = '/'; }, 600);
+        });
+
+        document.getElementById('cai-root').insertAdjacentHTML('beforeend', CAI.tabbar('mine'));
+    })();
+    </script>
+</body>
+</html>

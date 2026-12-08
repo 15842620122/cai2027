@@ -1,0 +1,170 @@
+/*
+ * 姓名：【蔡美琪】 | 学号：【24001010120】 |
+ * 时间：2026-12-03 | 大模型：Trae AI
+ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    font-family: "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+    color: #fff;
+}
+
+.cai-bg-decor {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background:
+        radial-gradient(circle at 20% 30%, rgba(102,126,234,0.25), transparent 50%),
+        radial-gradient(circle at 80% 70%, rgba(118,75,162,0.25), transparent 50%);
+    z-index: -1;
+}
+
+.cai-page {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 50px 24px;
+}
+
+.cai-back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: #a0c4ff;
+    text-decoration: none;
+    font-size: 14px;
+    transition: color 0.2s;
+}
+.cai-back-link:hover { color: #fff; }
+
+.cai-card {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    padding: 40px 36px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+
+.cai-page-title {
+    font-size: 26px;
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+}
+
+.cai-page-sub {
+    font-size: 13px;
+    color: #b8b8d4;
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.cai-form { margin-top: 10px; }
+
+.cai-form-row {
+    margin-bottom: 18px;
+}
+
+.cai-label {
+    display: block;
+    font-size: 13px;
+    color: #c8c8e0;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+}
+
+.cai-input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.2s, background 0.2s;
+    outline: none;
+}
+
+.cai-input:focus {
+    border-color: #667eea;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.cai-input::placeholder {
+    color: #666688;
+}
+
+.cai-btn {
+    width: 100%;
+    padding: 14px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    font-size: 16px;
+    font-family: inherit;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+
+.cai-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5);
+}
+
+.cai-btn:active { transform: translateY(0); }
+
+.cai-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.cai-result {
+    margin-top: 24px;
+    padding: 18px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.8;
+    border: 1px solid transparent;
+    animation: caiFadeIn 0.3s ease-out;
+}
+
+.cai-result.cai-success {
+    background: rgba(76, 175, 80, 0.15);
+    border-color: rgba(76, 175, 80, 0.4);
+    color: #b9f6c0;
+}
+
+.cai-result.cai-error {
+    background: rgba(244, 67, 54, 0.15);
+    border-color: rgba(244, 67, 54, 0.4);
+    color: #ffb4ab;
+}
+
+.cai-result-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.cai-result pre {
+    background: rgba(0, 0, 0, 0.25);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-top: 8px;
+}
+
+.cai-hidden { display: none; }
+
+@keyframes caiFadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}

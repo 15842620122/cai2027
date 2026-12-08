@@ -1,0 +1,188 @@
+针对“山野植物手册”移动端项目，结合指导书中“LLM调用”与“算法实现”的硬性要求，以下设计方案以**智谱GLM-4V-Flash（视觉多模态，免费）**作为LLM能力支撑，并设计一个**基于植物形态特征权重的加权检索算法**，两者均可完全在纯HTML/CSS/JS环境下实现，不依赖后端框架。
+
+---
+
+### 一、项目整体设计速览（对齐优秀标准）
+
+| 维度 | 设计决策 |
+|------|----------|
+| **端选择** | 移动端（viewport + 相对单位 + Flex/Grid） |
+| **后端路径** | 路径C（本地JSON + fetch模拟），理由：移动端轻量项目，且LLM与算法可在前端独立闭环 |
+| **实体设计（≥3）** | `plant`（植物）、`category`（科属分类）、`user`（用户）、`collection`（收藏） |
+| **前台页面（≥8）** | index、list、detail、login、register、profile、search、about（+ 后台管理4页） |
+| **LLM功能** | **拍照识植物**：用户上传叶片/花朵照片，GLM-4V-Flash识别并返回植物候选名与置信度 |
+| **算法** | **形态特征加权检索**：基于叶片形状、叶序、花色、花序类型的多特征打分排序 |
+
+---
+
+### 二、LLM应用功能设计（拍照识植物）
+
+#### 2.1 为什么选智谱GLM-4V-Flash
+
+指导书允许路径C前端直连LLM，但强调“密钥不暴露在前端”。**实际可操作方案**：将API Key放在一个极简的本地Node中转（或使用智谱的临时令牌），或者接受“前端直连但Key仅用于演示、报告说明生产环境应走中转”的折中。智谱GLM-4V-Flash目前**永久免费、支持视觉理解**，且国内直连无需代理，适合课程项目。
+
+#### 2.2 功能流程
+
+```text
+用户点击“拍照识花”
+  → input[type=file] 选择图片（移动端自动调起相机）
+  → FileReader 转 base64
+  → 构造请求体（system prompt + 图片 + 用户补充描述）
+  → fetch 智谱 API（glm-4.6v-flash 或 glm-4.7-flash 视觉版）
+  → 解析返回 JSON，提取植物名与特征描述
+  → 若匹配本地 plant 数据，跳转 detail.html；否则展示“未收录”并提供搜索入口
+```
+
+#### 2.3 提示词设计（需记录在提示词文档中）
+
+**System Prompt**：
+> 你是“山野植物手册”的识别助手。用户会提供一张植物照片。请观察叶形、叶序、花色、花序、茎干特征，判断最可能的植物科属与种名。只返回JSON，格式：`{"candidates":[{"name":"中文名","family":"科名","confidence":0-1,"features":["特征1","特征2"]}],"note":"补充说明"}`。若无法判断，candidates为空数组。
+
+**User Prompt**（随图片发送）：
+> 请识别这张照片中的植物。拍摄地点：大连周边山地（可选）。
+
+#### 2.4 关键代码片段（前端调用）
+
+```javascript
+async function identifyPlant(base64Image) {
+  const apiKey = 'YOUR_GLM_API_KEY'; // 报告中需说明：生产环境应走中转
+  const resp = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: 'glm-4.6v-flash',
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: base64Image } },
+          { type: 'text', text: '请识别这张照片中的植物。拍摄地点：大连周边山地。' }
+        ]
+      }]
+    })
+  });
+  const data = await resp.json();
+  return JSON.parse(data.choices[0].message.content);
+}
+```
+
+**LLM评分点覆盖**：实际调用大模型支持“拍照识别”功能，有界面、有运行截图、报告说明调用目的（降低用户检索门槛）、实现方式（GLM-4V-Flash + 前端fetch）、效果（返回候选植物名与特征）。
+
+---
+
+### 三、算法设计（形态特征加权检索）
+
+#### 3.1 为什么需要算法而非普通筛选
+
+指导书第18项“扩展技术与效果”要求“有一定技术难度或功能流程复杂”。简单的关键词 `filter` 属于基础操作，**加权评分排序算法**能体现设计深度：用户不必精确输入，只需勾选“叶片卵形 + 互生 + 白色花 + 伞形花序”，算法输出加权相似度排名。
+
+#### 3.2 特征维度与权重设计
+
+基于植物鉴定的基础形态学：
+
+| 特征维度 | 取值示例 | 权重 | 理由 |
+|----------|---------|------|------|
+| 叶形 | 卵形、披针形、掌状、线形 | 0.25 | 叶片是野外最易观察的器官 |
+| 叶序 | 互生、对生、轮生、簇生 | 0.20 | 区分科属的关键指标 |
+| 花色 | 白、黄、紫、红、绿 | 0.15 | 花期直观，但受光照影响 |
+| 花序 | 伞形、穗状、头状、总状 | 0.25 | 花序类型对科级鉴定贡献大 |
+| 生活型 | 草本、灌木、乔木、藤本 | 0.15 | 快速缩小范围 |
+
+#### 3.3 算法逻辑
+
+```javascript
+// 用户选择的特征与植物的特征进行逐项比对，累加权重分
+function scorePlant(plant, userQuery) {
+  let score = 0;
+  for (const [key, weight] of Object.entries(FEATURE_WEIGHTS)) {
+    if (userQuery[key] && plant.features[key] === userQuery[key]) {
+      score += weight;
+    }
+  }
+  return score; // 范围 0~1
+}
+// 排序：降序，取 top 5 展示
+```
+
+**复杂度设计**：若用户同时勾选多项，得分累积；若植物某特征缺失，该项不计分也不扣分。最终展示 `相似度百分比 = score * 100`。
+
+#### 3.4 算法与LLM的协同
+
+- **LLM负责“入口识别”**：用户拍一张图，LLM返回候选名，直接跳转详情或预填搜索。
+- **算法负责“精细筛选”**：用户不拍照时，通过勾选特征组合，获得加权排序结果，适合有植物学基础的用户。
+
+两者互补，覆盖“小白拍图”与“进阶检索”两种场景。
+
+---
+
+### 四、数据库设计（3个实体，路径C JSON结构）
+
+**`data/plants.json`**（示例）：
+```json
+[
+  {
+    "id": 1,
+    "name": "紫花地丁",
+    "family": "堇菜科",
+    "features": {
+      "leafShape": "披针形",
+      "leafArrangement": "互生",
+      "flowerColor": "紫",
+      "inflorescence": "单生",
+      "lifeForm": "草本"
+    },
+    "habitat": "山坡草地、路旁",
+    "image": "images/plants/zihuadiding.jpg",
+    "description": "多年生草本，花期4-5月..."
+  }
+]
+```
+
+**`data/categories.json`**：科属分类树（堇菜科 → 堇菜属 → 紫花地丁）。
+**`data/users.json`**：用户表（路径C模拟，密码存哈希后的字符串）。
+
+**后台管理**：管理 `plant`、`category`、`user` 三个实体，每个具备列表、搜索、分页、新增、编辑、删除。未登录访问 `admin.html` 时通过 `localStorage.getItem('token')` 拦截跳转。
+
+---
+
+### 五、页面清单与JS/动画规划（对照评分项）
+
+| 序号 | 页面 | 层级 | JS效果/动画 |
+|------|------|------|------------|
+| 1 | index.html | 一级 | 轮播图（Swiper本地引入）、Canvas粒子背景、滚动监听吸顶 |
+| 2 | list.html | 二级 | 搜索过滤（input事件）、分页渲染、卡片hover transition |
+| 3 | detail.html | 三级 | URL传参取id、相关推荐、收藏按钮（localStorage） |
+| 4 | login.html | — | 表单校验（正则）、登录状态保持 |
+| 5 | register.html | — | 表单校验、密码强度提示 |
+| 6 | profile.html | — | 用户信息展示、收藏列表、退出登录 |
+| 7 | search.html | — | **特征加权检索算法**、搜索历史localStorage |
+| 8 | about.html | — | 静态内容、animation淡入 |
+| 9 | identify.html | 自选（LLM入口） | **LLM拍照识别**、loading动画 |
+
+**JS效果统计**：轮播图、搜索过滤、表单校验、本地存储、滚动监听、URL传参解析、分页渲染（≥7个）。
+**动画统计**：Canvas粒子、CSS transition（卡片）、animation（loading呼吸）、（≥3处，覆盖Canvas+transition+animation三种）。
+
+---
+
+### 六、关键产出物清单（按优秀标准自查）
+
+| 产出物 | 具体内容 |
+|--------|----------|
+| **agents.md** | 命名约定（`shan_` 前缀）、目录约定、代码风格 |
+| **提示词记录** | ≥10条，含LLM识别Prompt、AI辅助写算法Prompt、调试Prompt |
+| **接口文档** | 5+个接口（列表、详情、搜索、登录、LLM识别中转说明） |
+| **数据库文档** | 3个JSON结构说明 + 测试数据 |
+| **Git提交** | ≥10次，feat/fix/docs前缀，禁止一次性push |
+| **演示视频** | 1-3分钟，含LLM识别演示 + 算法筛选演示 |
+| **报告** | 说明“还原/原创”路径、参考截图、LLM调用目的与效果、算法设计思路 |
+
+---
+
+### 七、风险与规避
+
+| 风险 | 规避方案 |
+|------|----------|
+| GLM API Key 暴露 | 报告中注明“课程演示用前端直连，生产应走中转”；若教师严格要求，用10行Node脚本做中转（路径A局部使用，不影响主路径C） |
+| 免费模型限流 | 录制视频时提前预热一次；代码中加 `try-catch` 和友好降级提示“识别服务繁忙，请使用特征检索” |
+| 植物数据不足 | 初始准备30-50种大连周边常见山野植物，足够演示列表/详情/算法/LLM匹配闭环 |
+
+**总结**：LLM选智谱GLM-4V-Flash实现“拍照识植物”，算法设计“形态特征加权检索”，两者共同构成项目的技术亮点，且完全在指导书允许的技术栈内可运行。

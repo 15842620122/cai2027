@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>我的收藏 - 山野植物手册</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .cai-collect-banner {
+            position:relative; margin:12px; border-radius:16px; overflow:hidden;
+            height:180px; color:#fff;
+        }
+        .cai-collect-banner img {
+            position:absolute; inset:0; width:100%; height:100%;
+            object-fit:cover;
+        }
+        .cai-collect-banner::after {
+            content:''; position:absolute; inset:0;
+            background:linear-gradient(135deg,rgba(45,90,61,0.85) 0%,rgba(91,140,90,0.55) 60%,rgba(26,38,34,0.3) 100%);
+        }
+        .cai-collect-banner .cai-banner-body {
+            position:relative; z-index:2; padding:20px 20px 14px; height:100%;
+            display:flex; flex-direction:column;
+        }
+        .cai-banner-title { font-size:22px; font-weight:700; letter-spacing:2px; }
+        .cai-banner-desc { font-size:12px; opacity:0.9; margin-top:6px; line-height:1.7; }
+        .cai-banner-stats {
+            margin-top:auto; display:flex; gap:8px;
+        }
+        .cai-banner-stat {
+            flex:1; background:rgba(255,255,255,0.22); backdrop-filter:blur(6px);
+            border:1px solid rgba(255,255,255,0.25);
+            border-radius:10px; padding:10px 6px; text-align:center;
+        }
+        .cai-banner-stat .cai-s-num { font-size:20px; font-weight:700; }
+        .cai-banner-stat .cai-s-label { font-size:11px; opacity:0.85; margin-top:2px; }
+
+        .cai-section-head {
+            display:flex; align-items:center; justify-content:space-between;
+            padding:18px 16px 10px;
+        }
+        .cai-section-head .cai-sec-title { font-size:16px; font-weight:700; color:#1a2622; }
+        .cai-section-head .cai-sec-link { font-size:12px; color:#888; }
+
+        .cai-collect-list { padding:0 12px; }
+        .cai-collect-item {
+            display:flex; align-items:center; padding:12px 14px; background:#fff;
+            border-radius:12px; margin-bottom:10px; box-shadow:0 2px 8px rgba(0,0,0,0.05);
+            text-decoration:none; color:#1a2622; transition:transform 0.15s;
+        }
+        .cai-collect-item:active { transform:scale(0.98); }
+        .cai-collect-thumb {
+            width:52px; height:52px; border-radius:10px; overflow:hidden;
+            background:linear-gradient(135deg,#5b8c5a,#2d5a3d);
+            display:flex; align-items:center; justify-content:center;
+            font-size:24px; color:rgba(255,255,255,0.8); flex-shrink:0; margin-right:12px;
+        }
+        .cai-collect-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+        .cai-collect-info { flex:1; min-width:0; }
+        .cai-collect-name { font-size:14px; font-weight:600; }
+        .cai-collect-fam { font-size:11px; color:#888; margin-top:3px; }
+        .cai-collect-arrow { color:#ccc; font-size:16px; margin-left:6px; }
+
+        .cai-empty-collect {
+            text-align:center; padding:40px 20px;
+            background:#fff; border-radius:12px; margin:0 12px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.04);
+        }
+        .cai-empty-collect .cai-e-ico { font-size:48px; margin-bottom:10px; }
+        .cai-empty-collect .cai-e-title { font-size:14px; font-weight:600; color:#1a2622; }
+        .cai-empty-collect .cai-e-desc { font-size:12px; color:#888; margin-top:8px; line-height:1.7; }
+
+        .cai-tips { padding:0 12px 14px; }
+        .cai-tip-card {
+            background:#fff; border-radius:12px; padding:14px 16px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.04); margin-bottom:10px;
+        }
+        .cai-tip-card h4 { font-size:14px; font-weight:600; color:#1a2622; margin-bottom:6px; }
+        .cai-tip-card p { font-size:12px; color:#666; line-height:1.7; margin:0; }
+    </style>
+</head>
+<body>
+    <div class="cai-mobile-wrap" id="cai-root">
+        <div id="cai-topbar-slot"></div>
+
+        <div class="cai-collect-banner">
+            <img src="/images/1.jpg" alt="banner">
+            <div class="cai-banner-body">
+                <div class="cai-banner-title">我的收藏</div>
+                <div class="cai-banner-desc">识别后的植物会保存在本机收藏中，方便离线查看名称、习性与养护要点。</div>
+                <div class="cai-banner-stats">
+                    <div class="cai-banner-stat"><div class="cai-s-num" id="cai-stat-count">0</div><div class="cai-s-label">已收藏</div></div>
+                    <div class="cai-banner-stat"><div class="cai-s-num" id="cai-stat-offline">0</div><div class="cai-s-label">离线可看</div></div>
+                    <div class="cai-banner-stat"><div class="cai-s-num">—</div><div class="cai-s-label">最近整理</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cai-section-head">
+            <span class="cai-sec-title">🌿 收藏植物</span>
+            <span class="cai-sec-link" id="cai-empty-tag" style="display:none;">暂无收藏</span>
+        </div>
+        <div class="cai-collect-list" id="cai-collect-list">
+            <div class="cai-empty-collect">
+                <div class="cai-e-ico">🌱</div>
+                <div class="cai-e-title">还没有收藏内容</div>
+                <div class="cai-e-desc">在识别页打开花草结果后，可以将识别结果加入收藏，后续离线也能随时查阅。</div>
+            </div>
+        </div>
+
+        <div class="cai-section-head">
+            <span class="cai-sec-title">📖 收藏说明</span>
+        </div>
+        <div class="cai-tips">
+            <div class="cai-tip-card">
+                <h4>💾 本机保存</h4>
+                <p>收藏结果仅保存在当前设备，本地浏览时无需联网即可打开。</p>
+            </div>
+            <div class="cai-tip-card">
+                <h4>🎯 重点信息</h4>
+                <p>每条收藏都会保留植物名称、环境偏好和基础养护建议，便于回看。</p>
+            </div>
+        </div>
+    </div>
+    <script src="js/common.js"></script>
+    <script>
+    /**
+     * 姓名：蔡美琪 | 学号：24001010120 | 时间：2026-12-03 | 大模型：Trae AI
+     * 收藏页
+     */
+    (function () {
+        if (!CAI.requireLogin()) return;
+        document.getElementById('cai-topbar-slot').innerHTML = CAI.topbar('我的收藏', '/profile.html');
+
+        function loadCollections() {
+            CAI.api.collections.list().then(function (res) {
+                if (!res || res.code !== 0) {
+                    document.getElementById('cai-collect-list').innerHTML =
+                        '<div class="cai-empty-collect"><div class="cai-e-ico">⚠️</div><div class="cai-e-title">加载失败</div><div class="cai-e-desc">请检查网络或后端是否启动</div></div>';
+                    return;
+                }
+                var list = res.data || [];
+                document.getElementById('cai-stat-count').textContent = list.length;
+                document.getElementById('cai-stat-offline').textContent = list.length;
+                if (!list.length) {
+                    document.getElementById('cai-empty-tag').style.display = 'inline';
+                    document.getElementById('cai-collect-list').innerHTML =
+                        '<div class="cai-empty-collect"><div class="cai-e-ico">🌱</div><div class="cai-e-title">还没有收藏内容</div><div class="cai-e-desc">在识别页打开花草结果后，可以将识别结果加入收藏，后续离线也能随时查阅。</div></div>';
+                    return;
+                }
+                var html = '';
+                list.forEach(function (item) {
+                    var plant = item.plant || item;
+                    var thumbHtml = plant.image_url
+                        ? '<img src="' + plant.image_url + '" alt="" onerror="this.style.display=\'none\';this.parentNode.innerHTML=\'' + CAI.emojiByLifeForm(plant.life_form) + '\'">'
+                        : CAI.emojiByLifeForm(plant.life_form);
+                    html += '<a href="/detail.html?id=' + plant.id + '" class="cai-collect-item">';
+                    html += '<div class="cai-collect-thumb">' + thumbHtml + '</div>';
+                    html += '<div class="cai-collect-info">';
+                    html += '<div class="cai-collect-name">' + CAI.escapeHtml(plant.name) + '</div>';
+                    html += '<div class="cai-collect-fam">' + CAI.escapeHtml(plant.family_name || plant.family || '') + '</div>';
+                    html += '</div><span class="cai-collect-arrow">›</span></a>';
+                });
+                document.getElementById('cai-collect-list').innerHTML = html;
+            }).catch(function () {
+                document.getElementById('cai-collect-list').innerHTML =
+                    '<div class="cai-empty-collect"><div class="cai-e-ico">⚠️</div><div class="cai-e-title">网络错误</div></div>';
+            });
+        }
+        loadCollections();
+
+        document.getElementById('cai-root').insertAdjacentHTML('beforeend', CAI.tabbar('collect'));
+    })();
+    </script>
+</body>
+</html>
